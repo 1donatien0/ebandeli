@@ -1,0 +1,8 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Permet de compiler le projet depuis macOS ou Linux ; l'exécution demande Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+</Project>

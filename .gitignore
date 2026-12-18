@@ -1,0 +1,22 @@
+# Compilation
+[Bb]in/
+[Oo]bj/
+[Dd]ist/
+TestResults/
+
+# Visual Studio, Rider et VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Installateur : les fichiers produits vont dans une version publiée
+installer/stage/
+installer/output/
+
+# Systèmes
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk

@@ -1,0 +1,48 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{xaml,csproj,props,json,yml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.sln]
+charset = utf-8-bom
+indent_style = tab
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+dotnet_sort_system_directives_first = true
+
+# Champs privés : _camelCase
+dotnet_naming_rule.champs_prives.symbols = champs_prives
+dotnet_naming_rule.champs_prives.style = souligne_camel
+dotnet_naming_rule.champs_prives.severity = suggestion
+dotnet_naming_symbols.champs_prives.applicable_kinds = field
+dotnet_naming_symbols.champs_prives.applicable_accessibilities = private
+dotnet_naming_style.souligne_camel.required_prefix = _
+dotnet_naming_style.souligne_camel.capitalization = camel_case
+
+# Constantes et champs statiques en lecture seule : PascalCase
+dotnet_naming_rule.constantes.symbols = constantes
+dotnet_naming_rule.constantes.style = pascal
+dotnet_naming_rule.constantes.severity = suggestion
+dotnet_naming_rule.constantes.priority = 1
+dotnet_naming_symbols.constantes.applicable_kinds = field
+dotnet_naming_symbols.constantes.required_modifiers = const
+dotnet_naming_rule.statiques.symbols = statiques
+dotnet_naming_rule.statiques.style = pascal
+dotnet_naming_rule.statiques.severity = suggestion
+dotnet_naming_rule.statiques.priority = 2
+dotnet_naming_symbols.statiques.applicable_kinds = field
+dotnet_naming_symbols.statiques.required_modifiers = static, readonly
+dotnet_naming_style.pascal.capitalization = pascal_case
