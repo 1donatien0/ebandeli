@@ -83,4 +83,17 @@ public class SettingsStoreTests
 
         Assert.True(new SettingsStore(folder.FullPath).InterceptWindowsKey);
     }
+
+    [Fact]
+    public void Une_copie_du_fichier_illisible_est_conservee()
+    {
+        using var folder = new TemporaryFolder();
+        var file = Path.Combine(folder.FullPath, "settings.json");
+        File.WriteAllText(file, "{ illisible");
+
+        new SettingsStore(folder.FullPath).TogglePin("lnk:word");
+
+        Assert.Equal("{ illisible", File.ReadAllText(file + ".bak"));
+        Assert.True(new SettingsStore(folder.FullPath).IsPinned("lnk:word"));
+    }
 }

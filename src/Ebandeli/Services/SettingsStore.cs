@@ -101,10 +101,29 @@ internal sealed class SettingsStore
                 return new SettingsModel();
             return JsonSerializer.Deserialize<SettingsModel>(File.ReadAllText(_path), JsonOpts) ?? new SettingsModel();
         }
+        catch (JsonException ex)
+        {
+            Log.Error(ex);
+            KeepUnreadableFile();
+            return new SettingsModel();
+        }
         catch (Exception ex)
         {
             Log.Error(ex);
             return new SettingsModel();
+        }
+    }
+
+    // Le prochain enregistrement écraserait le fichier : on le met de côté pour pouvoir le réparer.
+    private void KeepUnreadableFile()
+    {
+        try
+        {
+            File.Move(_path, _path + ".bak", overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
         }
     }
 
