@@ -2,8 +2,9 @@ namespace Ebandeli.Helpers;
 
 internal static class Log
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ebandeli", "ebandeli.log");
+    // Dossier du journal. Sans dossier, rien n'est écrit : les tests s'en servent.
+    public static string? Folder { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ebandeli");
 
     public static void Info(string message) => Write(message);
 
@@ -11,10 +12,14 @@ internal static class Log
 
     private static void Write(string message)
     {
+        if (Folder is not { } folder)
+            return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(
+                Path.Combine(folder, "ebandeli.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
         }
         catch
         {
