@@ -96,4 +96,50 @@ public class SettingsStoreTests
         Assert.Equal("{ illisible", File.ReadAllText(file + ".bak"));
         Assert.True(new SettingsStore(folder.FullPath).IsPinned("lnk:word"));
     }
+
+    [Fact]
+    public void Un_fichier_occupe_n_est_pas_ecrase()
+    {
+        using var folder = new TemporaryFolder();
+        new SettingsStore(folder.FullPath).TogglePin("lnk:word");
+
+        SettingsStore settings;
+        using (Lock(folder))
+            settings = new SettingsStore(folder.FullPath, pause: () => { });
+        settings.TogglePin("lnk:excel");
+
+        Assert.Equal(["lnk:word"], new SettingsStore(folder.FullPath).Pins);
+    }
+
+    [Fact]
+    public void Un_fichier_occupe_un_instant_est_relu()
+    {
+        using var folder = new TemporaryFolder();
+        new SettingsStore(folder.FullPath).TogglePin("lnk:word");
+        var file = Lock(folder);
+
+        var settings = new SettingsStore(folder.FullPath, pause: file.Dispose);
+
+        Assert.True(settings.IsPinned("lnk:word"));
+    }
+
+    [Theory]
+    [InlineData("""{ "pins": null, "recent": null }""")]
+    [InlineData("""{ "pins": [null], "recent": [null, { "key": null }] }""")]
+    public void Des_listes_incompletes_sont_acceptees(string json)
+    {
+        using var folder = new TemporaryFolder();
+        File.WriteAllText(Path.Combine(folder.FullPath, "settings.json"), json);
+
+        var settings = new SettingsStore(folder.FullPath);
+        settings.PurgeUnknown(_ => true);
+        settings.TogglePin("lnk:word");
+        settings.Remember("lnk:word");
+
+        Assert.Equal(["lnk:word"], settings.Pins);
+        Assert.Equal("lnk:word", Assert.Single(settings.Recent).Key);
+    }
+
+    private static FileStream Lock(TemporaryFolder folder) =>
+        new(Path.Combine(folder.FullPath, "settings.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 }

@@ -12,14 +12,27 @@ internal sealed class SettingsStore
 
     private readonly string _path;
     private readonly SettingsModel _model;
+    private readonly Action _pause;
+    private readonly bool _canSave = true;
 
-    public SettingsStore(string? directory = null)
+    public SettingsStore(string? directory = null, Action? pause = null)
     {
+        _pause = pause ?? (() => Thread.Sleep(100));
         var dir = directory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ebandeli");
         Directory.CreateDirectory(dir);
         _path = Path.Combine(dir, "settings.json");
-        _model = Load();
+        try
+        {
+            _model = Load();
+        }
+        catch (Exception ex)
+        {
+            // Le fichier existe mais reste occupé : l'écraser ferait perdre les vrais réglages.
+            Log.Error(ex);
+            _model = new SettingsModel();
+            _canSave = false;
+        }
     }
 
     public bool InterceptWindowsKey
@@ -95,11 +108,13 @@ internal sealed class SettingsStore
 
     private SettingsModel Load()
     {
+        if (!File.Exists(_path))
+            return new SettingsModel();
+
+        var json = ReadWhenAvailable();
         try
         {
-            if (!File.Exists(_path))
-                return new SettingsModel();
-            return JsonSerializer.Deserialize<SettingsModel>(File.ReadAllText(_path), JsonOpts) ?? new SettingsModel();
+            return Complete(JsonSerializer.Deserialize<SettingsModel>(json, JsonOpts) ?? new SettingsModel());
         }
         catch (JsonException ex)
         {
@@ -107,11 +122,32 @@ internal sealed class SettingsStore
             KeepUnreadableFile();
             return new SettingsModel();
         }
-        catch (Exception ex)
+    }
+
+    // Un antivirus ou une synchronisation peut occuper le fichier un court instant.
+    private string ReadWhenAvailable()
+    {
+        for (var attempt = 1; ; attempt++)
         {
-            Log.Error(ex);
-            return new SettingsModel();
+            try
+            {
+                return File.ReadAllText(_path);
+            }
+            catch (IOException) when (attempt < 10)
+            {
+                _pause();
+            }
         }
+    }
+
+    // Un fichier modifié à la main peut contenir des listes ou des éléments nuls.
+    private static SettingsModel Complete(SettingsModel model)
+    {
+        model.Pins ??= [];
+        model.Pins.RemoveAll(string.IsNullOrEmpty);
+        model.Recent ??= [];
+        model.Recent.RemoveAll(r => string.IsNullOrEmpty(r?.Key));
+        return model;
     }
 
     // Le prochain enregistrement écraserait le fichier : on le met de côté pour pouvoir le réparer.
@@ -129,6 +165,8 @@ internal sealed class SettingsStore
 
     private void Save()
     {
+        if (!_canSave)
+            return;
         try
         {
             var json = JsonSerializer.Serialize(_model, JsonOpts);
