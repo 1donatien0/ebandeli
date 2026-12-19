@@ -30,3 +30,6 @@ jobs:
 
       - name: Compiler, sans tolérer d'avertissement
         run: dotnet build Ebandeli.sln --configuration ${{ matrix.configuration }} -warnaserror
+
+      - name: Lancer les tests
+        run: dotnet test Ebandeli.sln --configuration ${{ matrix.configuration }} --no-build

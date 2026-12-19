@@ -26,4 +26,8 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ebandeli.Tests" />
+  </ItemGroup>
+
 </Project>
