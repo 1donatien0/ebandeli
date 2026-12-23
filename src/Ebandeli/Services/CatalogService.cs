@@ -44,6 +44,86 @@ internal sealed class CatalogService
         Sort(_root);
     }
 
+    // Les programmes proposés à l'ouverture du menu : ceux de la racine d'abord,
+    // puis ceux des dossiers, sans doublon de nom ni entrée parasite.
+    public List<AppEntry> Suggestions(int take)
+    {
+        var list = new List<AppEntry>();
+
+        void Take(IEnumerable<AppEntry> source)
+        {
+            foreach (var app in source.Where(a => a.Kind == EntryKind.App && !IsNoise(a.Name)).OrderBy(a => a.Name, NameOrder))
+            {
+                if (list.Count >= take)
+                    return;
+                if (!list.Any(x => x.Name.Equals(app.Name, StringComparison.CurrentCultureIgnoreCase)))
+                    list.Add(app);
+            }
+        }
+
+        Take(_root.Children);
+        foreach (var folder in _root.Children.Where(c => c.IsFolder))
+            Take(folder.Children);
+        if (list.Count < take)
+            Take(Apps);
+        return list;
+    }
+
+    // Recherche sans tenir compte des accents ni de la casse, les meilleurs résultats d'abord.
+    public List<AppEntry> SearchApps(string query, int take)
+    {
+        var folded = TextFold.Fold(query);
+        if (folded.Length == 0)
+            return [];
+
+        return Apps
+            .Select(app => (app, score: Score(app, folded)))
+            .Where(x => x.score < NoMatch)
+            .OrderBy(x => x.score)
+            .ThenBy(x => x.app.Name, NameOrder)
+            .Select(x => x.app)
+            .DistinctBy(a => TextFold.Fold(a.Name))
+            .Take(take)
+            .ToList();
+    }
+
+    // Désinstalleurs et fichiers « lisez-moi » ne sont pas des programmes à proposer.
+    public static bool IsNoise(string name)
+    {
+        var n = TextFold.Fold(name);
+        return n.Contains("uninstall", StringComparison.Ordinal)
+            || n.Contains("desinstall", StringComparison.Ordinal)
+            || n.Contains("readme", StringComparison.Ordinal)
+            || n.Contains("lisez-moi", StringComparison.Ordinal)
+            || n.Contains("lisezmoi", StringComparison.Ordinal);
+    }
+
+    private const int NoMatch = 10;
+
+    // Le nom du programme compte plus que le nom du fichier raccourci.
+    private static int Score(AppEntry app, string query)
+    {
+        var best = Rank(TextFold.Fold(app.Name), query);
+        var file = TextFold.Fold(Path.GetFileNameWithoutExtension(app.LinkPath ?? ""));
+        if (file.Length > 0)
+            best = Math.Min(best, Rank(file, query) + 1);
+        return best;
+    }
+
+    // 0 : nom exact ; 1 : début du nom ; 2 : début d'un mot ; 3 : ailleurs dans le nom.
+    internal static int Rank(string name, string query)
+    {
+        if (name.Length == 0 || !name.Contains(query, StringComparison.Ordinal))
+            return NoMatch;
+        if (name.Equals(query, StringComparison.Ordinal))
+            return 0;
+        if (name.StartsWith(query, StringComparison.Ordinal))
+            return 1;
+        if (name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.StartsWith(query, StringComparison.Ordinal)))
+            return 2;
+        return 3;
+    }
+
     private void Walk(string programsRoot, string directory)
     {
         IEnumerable<string> entries;
