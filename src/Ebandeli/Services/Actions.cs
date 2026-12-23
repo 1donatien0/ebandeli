@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Ebandeli.Services;
 
-// Les actions qui sortent d'Ebandeli : ouvrir un programme, un dossier ou un fichier.
+// Les actions qui sortent d'Ebandeli : ouvrir, montrer l'emplacement, exécuter en administrateur.
 // Chaque commande est d'abord préparée, puis lancée : les tests vérifient la préparation, sans rien lancer.
 internal static class Actions
 {
@@ -37,6 +37,51 @@ internal static class Actions
         if (target.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || target.Contains("::{", StringComparison.Ordinal))
             return Shell("explorer.exe", target);
         return Shell(target, null);
+    }
+
+    public static void RunAsAdmin(AppEntry entry) =>
+        Run(AdminInfo(entry) ?? throw new InvalidOperationException("Cible introuvable."));
+
+    public static void Reveal(AppEntry entry)
+    {
+        if (RevealInfo(entry) is { } info)
+            Run(info);
+    }
+
+    // Seul un vrai programme peut être exécuté en administrateur.
+    public static bool CanAdmin(AppEntry entry) => AdminInfo(entry) != null;
+
+    public static bool CanReveal(AppEntry entry) => RevealInfo(entry) != null;
+
+    // Windows demande l'autorisation de l'utilisateur pour le verbe « runas ».
+    internal static ProcessStartInfo? AdminInfo(AppEntry entry)
+    {
+        entry.EnsureTarget();
+        var target = entry.TargetPath;
+        if (string.IsNullOrEmpty(target) || !target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(target))
+            return null;
+        return new ProcessStartInfo
+        {
+            FileName = target,
+            Arguments = entry.Arguments ?? "",
+            WorkingDirectory = entry.WorkDir ?? "",
+            UseShellExecute = true,
+            Verb = "runas"
+        };
+    }
+
+    // L'Explorateur s'ouvre sur la cible ; à défaut, sur le raccourci lui-même.
+    internal static ProcessStartInfo? RevealInfo(AppEntry entry)
+    {
+        entry.EnsureTarget();
+        var target = entry.TargetPath;
+        if (!string.IsNullOrEmpty(target) && File.Exists(target))
+            return Shell("explorer.exe", $"/select,\"{target}\"");
+        if (!string.IsNullOrEmpty(target) && Directory.Exists(target))
+            return Shell("explorer.exe", $"\"{target}\"");
+        if (!string.IsNullOrEmpty(entry.LinkPath) && File.Exists(entry.LinkPath))
+            return Shell("explorer.exe", $"/select,\"{entry.LinkPath}\"");
+        return null;
     }
 
     private static ProcessStartInfo Shell(string file, string? arguments) => new()
