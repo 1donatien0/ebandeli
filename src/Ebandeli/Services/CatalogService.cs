@@ -1,3 +1,7 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Windows.Threading;
+
 namespace Ebandeli.Services;
 
 // Le catalogue des programmes : les raccourcis du menu Démarrer, rangés en dossiers.
@@ -27,6 +31,9 @@ internal sealed class CatalogService
 
     public AppEntry Root => _root;
 
+    // Signale que des programmes ont été ajoutés après la première lecture.
+    public event Action? Changed;
+
     public IEnumerable<AppEntry> Apps => _byKey.Values.Where(a => a.Kind == EntryKind.App);
 
     public AppEntry? Find(string key) => _byKey.TryGetValue(key, out var entry) ? entry : null;
@@ -42,6 +49,125 @@ internal sealed class CatalogService
         }
         Prune(_root);
         Sort(_root);
+    }
+
+    // Les applications du Microsoft Store n'ont pas de raccourci : Windows les donne à part.
+    // La demande prend quelques secondes ; elle se fait hors du fil d'interface.
+    public async Task ScanStoreAsync(Dispatcher ui, IconService icons)
+    {
+        List<(string Name, string Id)> found;
+        try
+        {
+            found = await QueryStoreAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+            return;
+        }
+
+        _ = ui.BeginInvoke(() =>
+        {
+            AddStoreApps(found, app => icons.Request(app, null));
+            Changed?.Invoke();
+        });
+    }
+
+    // Les applications déjà présentes par un raccourci ne sont pas ajoutées une seconde fois.
+    internal void AddStoreApps(IEnumerable<(string Name, string Id)> found, Action<AppEntry> added)
+    {
+        var knownNames = new HashSet<string>(Apps.Select(a => TextFold.Fold(a.Name)), StringComparer.Ordinal);
+        AppEntry? bucket = null;
+
+        foreach (var (name, id) in found.OrderBy(f => f.Name, NameOrder))
+        {
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(id))
+                continue;
+            // Noms non traduits, comme « ms-resource:… », et page des Paramètres, déjà dans les emplacements.
+            if (name.Contains("ms-resource", StringComparison.OrdinalIgnoreCase) || name.StartsWith('@') || name.StartsWith('{'))
+                continue;
+            if (id.Contains("ImmersiveControlPanel", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!knownNames.Add(TextFold.Fold(name)))
+                continue;
+
+            bucket ??= EnsureFolder("Applications");
+            var app = new AppEntry
+            {
+                Key = "app:" + id,
+                Name = name,
+                Kind = EntryKind.App,
+                AppUserModelId = id,
+                Parent = bucket
+            };
+            bucket.Children.Add(app);
+            _byKey[app.Key] = app;
+            added(app);
+        }
+
+        bucket?.Children.Sort((a, b) => NameOrder.Compare(a.Name, b.Name));
+    }
+
+    // Lit la réponse de Get-StartApps : un tableau, ou un seul objet quand il n'y a qu'une application.
+    internal static List<(string Name, string Id)> ParseStartApps(string output)
+    {
+        var start = output.IndexOfAny(['[', '{']);
+        if (start < 0)
+            return [];
+
+        using var doc = JsonDocument.Parse(output[start..]);
+        var list = new List<(string, string)>();
+        if (doc.RootElement.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var element in doc.RootElement.EnumerateArray())
+                Add(element);
+        }
+        else if (doc.RootElement.ValueKind == JsonValueKind.Object)
+        {
+            Add(doc.RootElement);
+        }
+        return list;
+
+        void Add(JsonElement element)
+        {
+            if (element.ValueKind != JsonValueKind.Object)
+                return;
+            var name = Text(element, "Name");
+            var id = Text(element, "AppID") ?? Text(element, "AppId");
+            if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(id))
+                list.Add((name, id));
+        }
+
+        static string? Text(JsonElement element, string property) =>
+            element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+    }
+
+    internal static async Task<List<(string Name, string Id)>> QueryStoreAsync()
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress\"",
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8
+        };
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("PowerShell n'a pas démarré.");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        string output;
+        try
+        {
+            output = await process.StandardOutput.ReadToEndAsync(timeout.Token).ConfigureAwait(false);
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch
+        {
+            try { process.Kill(entireProcessTree: true); } catch { /* déjà terminé */ }
+            throw;
+        }
+        return ParseStartApps(output);
     }
 
     // Les programmes proposés à l'ouverture du menu : ceux de la racine d'abord,
