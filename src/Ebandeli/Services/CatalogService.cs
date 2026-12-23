@@ -27,7 +27,11 @@ internal sealed class CatalogService
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Programs"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs")
         ];
+        Places = BuildPlaces();
     }
+
+    // Les dossiers et pages de Windows proposés à côté des programmes.
+    public IReadOnlyList<AppEntry> Places { get; }
 
     public AppEntry Root => _root;
 
@@ -360,4 +364,37 @@ internal sealed class CatalogService
     private static bool SkipFolder(string name) =>
         name.Equals("Startup", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Démarrage", StringComparison.OrdinalIgnoreCase);
+
+    internal static List<AppEntry> BuildPlaces()
+    {
+        var list = new List<AppEntry>();
+        AddFolder(list, "Documents", "place:docs", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        AddFolder(list, "Images", "place:pics", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+        AddFolder(list, "Musique", "place:music", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+        AddFolder(list, "Vidéos", "place:videos", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+        // Téléchargements n'a pas de SpecialFolder : on le demande au shell par son identifiant.
+        AddFolder(list, "Téléchargements", "place:down", Native.KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B")));
+        AddFolder(list, "Bureau", "place:desk", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        list.Add(Place("Ordinateur", "place:pc", "shell:MyComputerFolder", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+        list.Add(Place("Réseau", "place:net", "shell:NetworkPlacesFolder", "::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}"));
+        list.Add(Place("Panneau de configuration", "place:cpl", "shell:ControlPanelFolder", "::{26EE0668-A00A-44D7-9371-BEB064C98683}"));
+        list.Add(Place("Paramètres", "place:settings", "ms-settings:", null));
+        return list;
+    }
+
+    // Un dossier absent, par exemple déplacé ou supprimé, n'est pas proposé.
+    internal static void AddFolder(List<AppEntry> list, string name, string key, string? path)
+    {
+        if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
+            list.Add(Place(name, key, path, path));
+    }
+
+    private static AppEntry Place(string name, string key, string target, string? icon) => new()
+    {
+        Key = key,
+        Name = name,
+        Kind = EntryKind.Place,
+        TargetPath = target,
+        IconPath = icon
+    };
 }
