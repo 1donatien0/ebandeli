@@ -1,8 +1,9 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Ebandeli.Services;
 
-// Les actions qui sortent d'Ebandeli : ouvrir, montrer l'emplacement, exécuter en administrateur.
+// Les actions qui sortent d'Ebandeli : ouvrir, montrer l'emplacement, exécuter en administrateur, alimentation.
 // Chaque commande est d'abord préparée, puis lancée : les tests vérifient la préparation, sans rien lancer.
 internal static class Actions
 {
@@ -83,6 +84,45 @@ internal static class Actions
             return Shell("explorer.exe", $"/select,\"{entry.LinkPath}\"");
         return null;
     }
+
+    public static void Sleep()
+    {
+        if (!Native.SetSuspendState(false, false, false))
+            throw new Win32Exception("La mise en veille a été refusée.");
+    }
+
+    public static void Shutdown() => Run(ShutdownInfo);
+
+    public static void Restart() => Run(RestartInfo);
+
+    public static void SignOut() => Run(SignOutInfo);
+
+    public static void Lock() => Native.LockWorkStation();
+
+    // Revient à l'écran de choix de l'utilisateur ; à défaut, verrouille la session.
+    public static void SwitchUser()
+    {
+        var session = Native.WTSGetActiveConsoleSessionId();
+        if (!Native.WTSDisconnectSession(IntPtr.Zero, session, false))
+            Native.LockWorkStation();
+    }
+
+    // shutdown.exe est appelé sans fenêtre et sans délai.
+    internal static ProcessStartInfo ShutdownInfo => Hidden(SystemFile("shutdown.exe"), "/s /t 0");
+
+    internal static ProcessStartInfo RestartInfo => Hidden(SystemFile("shutdown.exe"), "/r /t 0");
+
+    internal static ProcessStartInfo SignOutInfo => Hidden(SystemFile("shutdown.exe"), "/l");
+
+    private static string SystemFile(string name) => Path.Combine(Environment.SystemDirectory, name);
+
+    private static ProcessStartInfo Hidden(string file, string arguments) => new()
+    {
+        FileName = file,
+        Arguments = arguments,
+        UseShellExecute = false,
+        CreateNoWindow = true
+    };
 
     private static ProcessStartInfo Shell(string file, string? arguments) => new()
     {
