@@ -12,6 +12,7 @@ public partial class App : Application, ILauncherHost
     internal HotkeyService Hotkeys { get; private set; } = null!;
     internal BandaWindow Banda { get; private set; } = null!;
     internal LauncherWindow Launcher { get; private set; } = null!;
+    internal TrayIcon? Tray { get; private set; }
     public bool IsExiting { get; private set; }
 
     private SingleInstance? _instance;
@@ -43,6 +44,7 @@ public partial class App : Application, ILauncherHost
             Banda.AllowClose = true;
         if (Launcher != null)
             Launcher.AllowClose = true;
+        Tray?.Dispose();
         Hotkeys?.Dispose();
         Icons?.Dispose();
         _instance?.Dispose();
@@ -97,6 +99,8 @@ public partial class App : Application, ILauncherHost
         Launcher = new LauncherWindow(this);
         Banda.Clicked += Launcher.Toggle;
         Hotkeys.SetEnabled(Settings.InterceptWindowsKey);
+        Tray = new TrayIcon(this, () => Launcher.OpenMenu(), () => Launcher.Toggle());
+        Tray.Show();
         _instance?.Listen(() => Dispatcher.BeginInvoke(() => Launcher.OpenMenu()));
         WatchStore(Catalog);
 
