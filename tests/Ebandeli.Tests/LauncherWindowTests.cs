@@ -142,3 +142,63 @@ public class LauncherBrowseTests
         Assert.Empty(host.Settings.Pins);
     });
 }
+
+public class LauncherFlyoutTests
+{
+    [Fact]
+    public void Le_bouton_d_alimentation_ouvre_six_commandes() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+
+        launcher.TogglePower();
+
+        Assert.True(launcher.IsPowerOpen);
+        Assert.False(launcher.IsGearOpen);
+        var buttons = launcher.PowerItems.Children.OfType<System.Windows.Controls.Button>().ToList();
+        Assert.Equal(PowerMenu.Commands.Select(c => c.Label), buttons.Select(b => (string)b.Content));
+        launcher.TogglePower();
+        Assert.False(launcher.IsPowerOpen);
+    });
+
+    [Fact]
+    public void Un_seul_menu_volant_a_la_fois() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+
+        launcher.TogglePower();
+        launcher.ToggleGear();
+
+        Assert.True(launcher.IsGearOpen);
+        Assert.False(launcher.IsPowerOpen);
+    });
+
+    [Fact]
+    public void Les_reglages_montrent_l_etat_du_lancement_avec_windows() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Settings.LaunchAtStartup = true;
+        var launcher = new LauncherWindow(host);
+
+        launcher.ToggleGear();
+
+        Assert.StartsWith("✓", (string)launcher.StartupItem.Content);
+    });
+
+    [Fact]
+    public void Quitter_et_actualiser_passent_par_l_application() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+        launcher.ToggleGear();
+
+        launcher.RefreshItem.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        launcher.QuitItem.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+        Assert.Equal(1, host.Rescans);
+        Assert.Equal(1, host.Quits);
+        Assert.False(launcher.IsGearOpen);
+        Assert.Equal("Quitter Ebandeli", launcher.QuitItem.Content);
+    });
+}

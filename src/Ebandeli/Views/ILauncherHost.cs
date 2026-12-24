@@ -7,4 +7,9 @@ internal interface ILauncherHost
     CatalogService Catalog { get; }
     IconService Icons { get; }
     BandaWindow Banda { get; }
+
+    // Relit les raccourcis et les applications du Store.
+    Task RescanAsync();
+
+    void Quit();
 }

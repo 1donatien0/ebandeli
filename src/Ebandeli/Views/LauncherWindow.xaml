@@ -16,7 +16,8 @@
         TextOptions.TextFormattingMode="Display"
         TextOptions.TextRenderingMode="Grayscale"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        PreviewKeyDown="Window_PreviewKeyDown">
+        PreviewKeyDown="Window_PreviewKeyDown"
+        PreviewMouseDown="Root_PreviewMouseDown">
   <!-- La fenêtre charge le thème elle-même : elle se construit aussi sans l'application, dans les tests. -->
   <Window.Resources>
     <ResourceDictionary Source="/ebandeli;component/Themes/EbandeliTheme.xaml"/>
@@ -87,6 +88,10 @@
                     <TextBlock x:Name="UserNameText" Text="…" FontSize="16" FontWeight="SemiBold" Foreground="#F3F7FB" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Text="Cette machine" FontSize="11.5" Foreground="#F3F7FB" Opacity="0.62" Margin="0,1,0,0"/>
                   </StackPanel>
+                  <Button x:Name="GearButton" Grid.Column="2" Style="{StaticResource IconButton}" Width="32" Height="32"
+                          Foreground="#F3F7FB" Click="Gear_Click" ToolTip="Réglages d'Ebandeli" VerticalAlignment="Center">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE10C;" FontSize="16"/>
+                  </Button>
                 </Grid>
                 <Border DockPanel.Dock="Top" Height="1" Background="#22FFFFFF" Margin="16,0,16,4"/>
                 <ListBox x:Name="PlaceList" Style="{StaticResource BareList}"
@@ -116,6 +121,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="16"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Viewbox Width="15" Height="15" Margin="0,0,7,0">
@@ -139,9 +145,41 @@
               </StackPanel>
               <TextBlock x:Name="NoteText" Grid.Column="2" Foreground="#FFF0C090" FontSize="13.5"
                          VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Button x:Name="PowerButton" Grid.Column="3" Style="{StaticResource PowerButton}" Click="Power_Click" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7E8;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBlock Text="Arrêter" FontSize="13" VerticalAlignment="Center"/>
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE70E;" FontSize="10" VerticalAlignment="Center" Margin="8,1,0,0" Opacity="0.75"/>
+                </StackPanel>
+              </Button>
             </Grid>
           </Border>
         </Grid>
+
+        <!-- Le menu du bouton d'alimentation, rempli par le code à partir de PowerMenu. -->
+        <Border x:Name="PowerFlyout" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,14,66" MinWidth="232" CornerRadius="12" Background="#F2142433" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="4">
+          <Border.Effect>
+            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.4" Direction="270"/>
+          </Border.Effect>
+          <StackPanel x:Name="PowerItems"/>
+        </Border>
+
+        <!-- Les réglages d'Ebandeli. -->
+        <Border x:Name="GearFlyout" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,74,14,0" MinWidth="268" CornerRadius="12" Background="#F2142433" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="4,6,4,4">
+          <Border.Effect>
+            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.4" Direction="270"/>
+          </Border.Effect>
+          <StackPanel>
+            <TextBlock Text="Ebandeli" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource AccentBrush}" Margin="12,6,12,0"/>
+            <TextBlock Text="Lanceur de cette machine" FontSize="11" Foreground="#F3F7FB" Opacity="0.55" Margin="12,1,12,8"/>
+            <Button x:Name="StartupItem" Style="{StaticResource FlyoutButton}" Click="Startup_Click"/>
+            <Border Height="1" Margin="8,4" Background="#22FFFFFF"/>
+            <Button x:Name="RefreshItem" Style="{StaticResource FlyoutButton}" Content="Actualiser les programmes" Click="Refresh_Click"/>
+            <Button x:Name="QuitItem" Style="{StaticResource FlyoutButton}" Content="Quitter Ebandeli" Click="Quit_Click"/>
+          </StackPanel>
+        </Border>
       </Grid>
     </Border>
   </Grid>

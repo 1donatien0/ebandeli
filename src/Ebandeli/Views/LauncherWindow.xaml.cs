@@ -38,6 +38,7 @@ public partial class LauncherWindow : Window
         };
 
         ProgramList.AddHandler(Button.ClickEvent, new RoutedEventHandler(Pin_Click));
+        BuildPowerItems();
         var name = UserIdentity.DisplayName();
         UserNameText.Text = name;
         AvatarBrush.ImageSource = PlaceholderIcons.Avatar(UserIdentity.Initials(name));
@@ -66,6 +67,7 @@ public partial class LauncherWindow : Window
     public void OpenMenu()
     {
         var generation = ++_openGen;
+        DismissFlyouts();
         ResetToHome();
         Height = _design.Height;
         BeginAnimation(OpacityProperty, null);
@@ -101,6 +103,7 @@ public partial class LauncherWindow : Window
     public void HideMenu()
     {
         _openGen++;
+        DismissFlyouts();
         BeginAnimation(OpacityProperty, null);
         Opacity = 0;
         if (IsVisible)
@@ -266,11 +269,124 @@ public partial class LauncherWindow : Window
         _noteTimer.Start();
     }
 
+    internal bool IsPowerOpen => PowerFlyout.Visibility == Visibility.Visible;
+
+    internal bool IsGearOpen => GearFlyout.Visibility == Visibility.Visible;
+
+    internal void TogglePower()
+    {
+        var open = IsPowerOpen;
+        DismissFlyouts();
+        PowerFlyout.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    internal void ToggleGear()
+    {
+        var open = IsGearOpen;
+        DismissFlyouts();
+        if (!open)
+            RefreshGearLabels();
+        GearFlyout.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void DismissFlyouts()
+    {
+        PowerFlyout.Visibility = Visibility.Collapsed;
+        GearFlyout.Visibility = Visibility.Collapsed;
+    }
+
+    private void BuildPowerItems()
+    {
+        for (var i = 0; i < PowerMenu.Commands.Count; i++)
+        {
+            if (i == PowerMenu.SessionStart)
+                PowerItems.Children.Add(new Border { Height = 1, Margin = new Thickness(8, 4, 8, 4), Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)) });
+            var command = PowerMenu.Commands[i];
+            var button = new Button { Style = (Style)FindResource("FlyoutButton"), Content = command.Label, Tag = command.Tag };
+            button.Click += (_, _) => RunPower(command.Run);
+            PowerItems.Children.Add(button);
+        }
+    }
+
+    // Le menu se ferme avant la commande ; en cas d'échec, il se rouvre avec un message.
+    private void RunPower(Action command)
+    {
+        HideMenu();
+        try
+        {
+            command();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+            OpenMenu();
+            Note("Action impossible.");
+        }
+    }
+
+    private void RefreshGearLabels() =>
+        StartupItem.Content = PowerMenu.Check("Lancer avec Windows", _host.Settings.LaunchAtStartup);
+
+    private void Power_Click(object sender, RoutedEventArgs e) => TogglePower();
+
+    private void Gear_Click(object sender, RoutedEventArgs e) => ToggleGear();
+
+    // Le réglage n'est retenu que si le raccourci du dossier Démarrage a pu être créé ou retiré.
+    private void Startup_Click(object sender, RoutedEventArgs e)
+    {
+        var next = !_host.Settings.LaunchAtStartup;
+        try
+        {
+            Actions.SetStartup(next);
+            _host.Settings.LaunchAtStartup = next;
+            RefreshGearLabels();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+            DismissFlyouts();
+            Note(ex.Message);
+        }
+    }
+
+    private void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        DismissFlyouts();
+        _ = _host.RescanAsync();
+    }
+
+    private void Quit_Click(object sender, RoutedEventArgs e) => _host.Quit();
+
+    // Un clic hors d'un menu volant le referme.
+    private void Root_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source)
+            return;
+        if (IsPowerOpen && !Inside(source, PowerFlyout) && !Inside(source, PowerButton))
+            PowerFlyout.Visibility = Visibility.Collapsed;
+        if (IsGearOpen && !Inside(source, GearFlyout) && !Inside(source, GearButton))
+            GearFlyout.Visibility = Visibility.Collapsed;
+    }
+
+    private static bool Inside(DependencyObject? source, DependencyObject parent)
+    {
+        while (source != null)
+        {
+            if (ReferenceEquals(source, parent))
+                return true;
+            source = VisualTreeHelper.GetParent(source) ?? LogicalTreeHelper.GetParent(source);
+        }
+        return false;
+    }
+
     // Le menu se commande aussi au clavier : flèches, Début, Fin, Entrée, Retour arrière et Échap.
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         switch (e.Key)
         {
+            case Key.Escape when IsPowerOpen || IsGearOpen:
+                DismissFlyouts();
+                break;
             case Key.Escape when _mode == Mode.Browse:
             case Key.Back when _mode == Mode.Browse:
                 GoBack();

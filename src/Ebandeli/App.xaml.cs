@@ -18,6 +18,17 @@ public partial class App : Application, ILauncherHost
     IconService ILauncherHost.Icons => Icons;
     BandaWindow ILauncherHost.Banda => Banda;
 
+    // Un catalogue neuf remplace l'ancien une fois lu ; le menu se recharge alors.
+    public async Task RescanAsync()
+    {
+        var fresh = new CatalogService();
+        await Task.Run(fresh.ScanLinks).ConfigureAwait(true);
+        Catalog = fresh;
+        QueueIcons(fresh.Root);
+        Launcher.RefreshView();
+        WatchStore(fresh);
+    }
+
     // L'unique façon de quitter : les réglages sont déjà enregistrés à chaque changement.
     public void Quit()
     {
@@ -67,14 +78,33 @@ public partial class App : Application, ILauncherHost
         QueueIcons(Catalog.Root);
         Launcher = new LauncherWindow(this);
         Banda.Clicked += Launcher.Toggle;
+        WatchStore(Catalog);
 
-        // Les applications du Store arrivent quelques secondes plus tard.
-        Catalog.Changed += () =>
+        // Le raccourci du dossier Démarrage est recréé s'il a disparu, par exemple après un déplacement d'Ebandeli.
+        if (Settings.LaunchAtStartup)
         {
+            try
+            {
+                Actions.SetStartup(true);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex);
+            }
+        }
+    }
+
+    // Les applications du Store arrivent quelques secondes plus tard ; un catalogue remplacé entre-temps est ignoré.
+    private void WatchStore(CatalogService catalog)
+    {
+        catalog.Changed += () =>
+        {
+            if (!ReferenceEquals(Catalog, catalog))
+                return;
             Settings.PurgeUnknown(Catalog.Contains);
             Launcher.RefreshView();
         };
-        _ = Catalog.ScanStoreAsync(Dispatcher, Icons);
+        _ = catalog.ScanStoreAsync(Dispatcher, Icons);
     }
 
     private void QueueIcons(AppEntry node)

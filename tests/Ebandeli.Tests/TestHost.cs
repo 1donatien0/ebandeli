@@ -25,6 +25,17 @@ internal sealed class TestHost : ILauncherHost, IDisposable
     public IconService Icons { get; }
     public BandaWindow Banda { get; }
 
+    public int Rescans { get; private set; }
+    public int Quits { get; private set; }
+
+    public Task RescanAsync()
+    {
+        Rescans++;
+        return Task.CompletedTask;
+    }
+
+    public void Quit() => Quits++;
+
     public void Dispose()
     {
         Icons.Dispose();
