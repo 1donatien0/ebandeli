@@ -202,3 +202,55 @@ public class LauncherFlyoutTests
         Assert.Equal("Quitter Ebandeli", launcher.QuitItem.Content);
     });
 }
+
+public class LauncherSearchTests
+{
+    [Fact]
+    public void Taper_du_texte_affiche_les_resultats_et_selectionne_le_premier() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Calculatrice.lnk");
+        host.Menu.AddFile("Paint.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+
+        launcher.SearchBox.Text = "calc";
+
+        Assert.True(launcher.IsSearching);
+        Assert.Equal(["Programmes", "Calculatrice"], launcher.Programs.Select(r => r.Label));
+        Assert.Equal(1, launcher.ProgramList.SelectedIndex);
+        Assert.Equal(System.Windows.Visibility.Collapsed, launcher.Ghost.Visibility);
+    });
+
+    [Fact]
+    public void Effacer_la_recherche_revient_a_l_accueil() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Paint.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+
+        launcher.SearchBox.Text = "pai";
+        launcher.SearchBox.Text = "";
+
+        Assert.False(launcher.IsSearching);
+        Assert.Equal(["Programmes", "Paint"], launcher.Programs.Select(r => r.Label));
+        Assert.Equal(System.Windows.Visibility.Visible, launcher.Ghost.Visibility);
+    });
+
+    [Fact]
+    public void Tous_les_programmes_efface_la_recherche() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Paint.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+        launcher.SearchBox.Text = "pai";
+
+        launcher.ShowAllPrograms();
+
+        Assert.True(launcher.IsBrowsing);
+        Assert.Equal("", launcher.SearchBox.Text);
+        Assert.Equal(["Paint"], launcher.Programs.Select(r => r.Label));
+    });
+}

@@ -55,6 +55,7 @@
                          ItemContainerStyle="{StaticResource PaperRow}"
                          ItemTemplate="{StaticResource EntryTemplate}"
                          PreviewMouseMove="List_PreviewMouseMove"
+                         PreviewMouseDown="List_PreviewMouseDown"
                          PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp"
                          PreviewMouseRightButtonUp="List_PreviewMouseRightButtonUp"/>
               </DockPanel>
@@ -99,6 +100,7 @@
                          ItemTemplate="{StaticResource EntryTemplate}"
                          Foreground="{StaticResource LacquerText}"
                          PreviewMouseMove="List_PreviewMouseMove"
+                         PreviewMouseDown="List_PreviewMouseDown"
                          PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp"/>
               </DockPanel>
             </Border>
@@ -114,12 +116,13 @@
             </Rectangle>
           </Grid>
 
-          <!-- La barre du bas : le nom d'Ebandeli et les messages. -->
+          <!-- La barre du bas : le nom d'Ebandeli, la recherche et l'alimentation. -->
           <Border Grid.Row="1" Background="#F20C1824" BorderBrush="#18000000" BorderThickness="0,1,0,0">
             <Grid x:Name="BottomBar" Margin="16,0,8,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
@@ -143,9 +146,16 @@
                 </Viewbox>
                 <TextBlock Text="Ebandeli" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
               </StackPanel>
-              <TextBlock x:Name="NoteText" Grid.Column="2" Foreground="#FFF0C090" FontSize="13.5"
-                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-              <Button x:Name="PowerButton" Grid.Column="3" Style="{StaticResource PowerButton}" Click="Power_Click" VerticalAlignment="Center">
+              <TextBlock Grid.Column="2" FontFamily="Segoe MDL2 Assets" Text="&#xE721;" FontSize="14"
+                         Foreground="#C9D5DF" VerticalAlignment="Center"/>
+              <!-- Le texte gris sert d'invite, puis de message bref après une action. -->
+              <Grid Grid.Column="3" Margin="8,0,8,0">
+                <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" TextChanged="SearchBox_TextChanged"/>
+                <TextBlock x:Name="Ghost" Text="Rechercher des programmes et des fichiers"
+                           Foreground="#FF8AA0B0" FontSize="14" VerticalAlignment="Center" Margin="2,0,0,0"
+                           IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+              </Grid>
+              <Button x:Name="PowerButton" Grid.Column="4" Style="{StaticResource PowerButton}" Click="Power_Click" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7E8;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
                   <TextBlock Text="Arrêter" FontSize="13" VerticalAlignment="Center"/>

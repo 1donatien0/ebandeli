@@ -13,12 +13,20 @@ namespace Ebandeli.Views;
 // Le menu principal : il s'ouvre au-dessus de la pastille et se referme dès qu'on clique ailleurs.
 public partial class LauncherWindow : Window
 {
+    private const string DefaultGhost = "Rechercher des programmes et des fichiers";
+
+    private readonly SolidColorBrush _ghostBrush = new(Color.FromRgb(0x8A, 0xA0, 0xB0));
+    private readonly SolidColorBrush _noteBrush = new(Color.FromRgb(0xF0, 0xC0, 0x90));
     private readonly ILauncherHost _host;
     private readonly Size _design;
     private readonly DispatcherTimer _noteTimer;
     private Mode _mode = Mode.Home;
     private Column _column = Column.Programs;
     private AppEntry? _folder;
+    private bool _resetting;
+    private List<AppEntry> _files = [];
+    private bool _filesReady;
+    private CancellationTokenSource? _filesCts;
     private int _openGen;
     private int _menuGuard;
 
@@ -34,7 +42,8 @@ public partial class LauncherWindow : Window
         _noteTimer.Tick += (_, _) =>
         {
             _noteTimer.Stop();
-            NoteText.Text = "";
+            if (string.IsNullOrEmpty(SearchBox.Text))
+                ShowGhost(DefaultGhost, _ghostBrush);
         };
 
         ProgramList.AddHandler(Button.ClickEvent, new RoutedEventHandler(Pin_Click));
@@ -98,11 +107,14 @@ public partial class LauncherWindow : Window
         });
 
         Activate();
+        SearchBox.Focus();
+        Keyboard.Focus(SearchBox);
     }
 
     public void HideMenu()
     {
         _openGen++;
+        _filesCts?.Cancel();
         DismissFlyouts();
         BeginAnimation(OpacityProperty, null);
         Opacity = 0;
@@ -168,11 +180,18 @@ public partial class LauncherWindow : Window
 
     internal bool IsBrowsing => _mode == Mode.Browse;
 
+    internal bool IsSearching => _mode == Mode.Search;
+
     internal AppEntry? CurrentFolder => _folder;
 
     // « Tous les programmes » : la racine du catalogue.
     internal void ShowAllPrograms()
     {
+        CancelFileSearch();
+        _resetting = true;
+        SearchBox.Text = "";
+        _resetting = false;
+        ShowGhost(DefaultGhost, _ghostBrush);
         _mode = Mode.Browse;
         _folder = null;
         _column = Column.Programs;
@@ -184,6 +203,7 @@ public partial class LauncherWindow : Window
     {
         if (_mode != Mode.Browse)
             return;
+        SearchBox.Focus();
         if (_folder == null)
             _mode = Mode.Home;
         else
@@ -210,29 +230,53 @@ public partial class LauncherWindow : Window
             Rebuild();
             return;
         }
-        Launch(entry);
+        if (entry.Kind == EntryKind.Command)
+            Run(() => Actions.RunCommand(entry.TargetPath ?? ""), "Impossible d'ouvrir cet élément.");
+        else
+            Launch(entry);
     }
 
     private void ResetToHome()
     {
+        CancelFileSearch();
         _mode = Mode.Home;
         _folder = null;
         _column = Column.Programs;
+        _resetting = true;
+        SearchBox.Text = "";
+        _resetting = false;
+        ShowGhost(DefaultGhost, _ghostBrush);
         Rebuild();
     }
 
     private void Rebuild()
     {
-        var rows = _mode == Mode.Browse
-            ? BrowseRows.Build(_folder, _host.Catalog, _host.Settings)
-            : HomeRows.Build(_host.Settings, _host.Catalog);
+        var rows = _mode switch
+        {
+            Mode.Browse => BrowseRows.Build(_folder, _host.Catalog, _host.Settings),
+            Mode.Search => SearchRows.Build(SearchBox.Text, _host.Catalog, _host.Settings, _files, _filesReady),
+            _ => HomeRows.Build(_host.Settings, _host.Catalog)
+        };
         Programs.Clear();
         foreach (var row in rows)
+        {
+            if (row.App is { Icon: null } entry)
+                _host.Icons.Request(entry, entry.IconPath);
             Programs.Add(row);
-        ProgramList.SelectedIndex = -1;
+        }
         PlaceList.SelectedIndex = -1;
-        if (Programs.Count > 0)
-            ProgramList.ScrollIntoView(Programs[0]);
+        if (_mode == Mode.Search)
+        {
+            // Entrée lance le premier résultat.
+            _column = Column.Programs;
+            Select(ProgramList, RowCursor.First(Programs));
+        }
+        else
+        {
+            ProgramList.SelectedIndex = -1;
+            if (Programs.Count > 0)
+                ProgramList.ScrollIntoView(Programs[0]);
+        }
 
         var browsing = _mode == Mode.Browse;
         AllLabel.Text = browsing ? "Retour" : "Tous les programmes";
@@ -261,13 +305,81 @@ public partial class LauncherWindow : Window
         }
     }
 
-    // Un message bref dans la barre du bas, effacé après quelques secondes.
+    // Un message bref à la place de l'invite de recherche, effacé après quelques secondes.
     private void Note(string text)
     {
-        NoteText.Text = text;
+        if (!string.IsNullOrEmpty(SearchBox.Text))
+        {
+            _resetting = true;
+            SearchBox.Clear();
+            _resetting = false;
+        }
+        CancelFileSearch();
+        _mode = Mode.Home;
+        Rebuild();
+        ShowGhost(text, _noteBrush);
         _noteTimer.Stop();
         _noteTimer.Start();
     }
+
+    private void ShowGhost(string text, Brush brush)
+    {
+        Ghost.Text = text;
+        Ghost.Foreground = brush;
+        Ghost.Visibility = Visibility.Visible;
+    }
+
+    // Chaque frappe relance la recherche ; les fichiers arrivent ensuite, une fois trouvés.
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_resetting)
+            return;
+        if (string.IsNullOrWhiteSpace(SearchBox.Text))
+        {
+            CancelFileSearch();
+            _mode = Mode.Home;
+            _folder = null;
+            ShowGhost(DefaultGhost, _ghostBrush);
+            Rebuild();
+            return;
+        }
+
+        Ghost.Visibility = Visibility.Collapsed;
+        _mode = Mode.Search;
+        StartFileSearch(SearchBox.Text.Trim());
+        Rebuild();
+    }
+
+    private void StartFileSearch(string query)
+    {
+        CancelFileSearch();
+        _filesCts = new CancellationTokenSource();
+        var token = _filesCts.Token;
+        Task.Run(() => FileSearch.Find(query, token), token).ContinueWith(task =>
+        {
+            if (!task.IsCompletedSuccessfully || token.IsCancellationRequested)
+                return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                // Une réponse arrivée après une nouvelle frappe est ignorée.
+                if (token.IsCancellationRequested || !string.Equals(SearchBox.Text.Trim(), query, StringComparison.Ordinal))
+                    return;
+                _files = task.Result;
+                _filesReady = true;
+                if (_mode == Mode.Search)
+                    Rebuild();
+            });
+        }, TaskScheduler.Default);
+    }
+
+    private void CancelFileSearch()
+    {
+        _filesCts?.Cancel();
+        _files = [];
+        _filesReady = false;
+    }
+
+    private void List_PreviewMouseDown(object sender, MouseButtonEventArgs e) => SearchBox.Focus();
 
     internal bool IsPowerOpen => PowerFlyout.Visibility == Visibility.Visible;
 
@@ -387,8 +499,11 @@ public partial class LauncherWindow : Window
             case Key.Escape when IsPowerOpen || IsGearOpen:
                 DismissFlyouts();
                 break;
+            case Key.Escape when SearchBox.Text.Length > 0:
+                SearchBox.Clear();
+                break;
             case Key.Escape when _mode == Mode.Browse:
-            case Key.Back when _mode == Mode.Browse:
+            case Key.Back when _mode == Mode.Browse && SearchBox.Text.Length == 0:
                 GoBack();
                 break;
             case Key.Escape:
@@ -403,10 +518,11 @@ public partial class LauncherWindow : Window
             case Key.End:
                 Select(ActiveList(), RowCursor.Last(Rows(ActiveList())));
                 break;
-            case Key.Right:
+            // Les flèches horizontales changent de colonne seulement aux bords du texte tapé.
+            case Key.Right when SearchBox.SelectionLength == 0 && SearchBox.CaretIndex == SearchBox.Text.Length:
                 UseColumn(Column.Places);
                 break;
-            case Key.Left:
+            case Key.Left when _column == Column.Places && SearchBox.SelectionLength == 0 && SearchBox.CaretIndex == 0:
                 UseColumn(Column.Programs);
                 break;
             case Key.Enter:
@@ -424,6 +540,7 @@ public partial class LauncherWindow : Window
             GoBack();
         else
             ShowAllPrograms();
+        SearchBox.Focus();
     }
 
     // Le bouton d'épingle, au bout d'une ligne.
@@ -576,7 +693,7 @@ public partial class LauncherWindow : Window
         }
     }
 
-    private enum Mode { Home, Browse }
+    private enum Mode { Home, Browse, Search }
 
     private enum Column { Programs, Places }
 }
