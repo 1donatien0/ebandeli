@@ -684,9 +684,11 @@ public partial class LauncherWindow : Window
     private void ClipHost_SizeChanged(object sender, SizeChangedEventArgs e) =>
         ClipHost.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 15, 15);
 
-    private static Row? ItemAt(ListBox list, Point position)
+    // Entre deux lignes, ou sur une marge, le pointeur ne touche aucun élément : aucune ligne.
+    internal static Row? ItemAt(ListBox list, Point position)
     {
-        var hit = list.InputHitTest(position) as DependencyObject;
+        if (list.InputHitTest(position) is not DependencyObject hit)
+            return null;
         var container = ItemsControl.ContainerFromElement(list, hit) as ListBoxItem;
         return container?.DataContext as Row;
     }
