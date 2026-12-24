@@ -436,8 +436,27 @@ public partial class LauncherWindow : Window
         }
     }
 
-    private void RefreshGearLabels() =>
+    private void RefreshGearLabels()
+    {
+        InterceptItem.Content = PowerMenu.Check("Intercepter la touche Windows", _host.Settings.InterceptWindowsKey);
         StartupItem.Content = PowerMenu.Check("Lancer avec Windows", _host.Settings.LaunchAtStartup);
+    }
+
+    private void Intercept_Click(object sender, RoutedEventArgs e)
+    {
+        var next = !_host.Settings.InterceptWindowsKey;
+        _host.Settings.InterceptWindowsKey = next;
+        _host.Hotkeys.SetEnabled(next);
+        RefreshGearLabels();
+    }
+
+    // Le vrai menu Démarrer reste accessible, sans qu'Ebandeli le referme aussitôt.
+    private void WindowsStart_Click(object sender, RoutedEventArgs e)
+    {
+        _host.Hotkeys.CancelDismiss();
+        HideMenu();
+        Actions.OpenWindowsStart();
+    }
 
     private void Power_Click(object sender, RoutedEventArgs e) => TogglePower();
 

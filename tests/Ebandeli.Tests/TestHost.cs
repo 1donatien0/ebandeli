@@ -16,6 +16,8 @@ internal sealed class TestHost : ILauncherHost, IDisposable
         Catalog = new CatalogService([Menu.FullPath]);
         Icons = new IconService(Dispatcher.CurrentDispatcher);
         Banda = new BandaWindow();
+        // Le crochet clavier n'est jamais posé pendant les tests.
+        Hotkeys = new HotkeyService(Dispatcher.CurrentDispatcher, () => { });
     }
 
     public TemporaryFolder Menu { get; } = new();
@@ -24,6 +26,7 @@ internal sealed class TestHost : ILauncherHost, IDisposable
     public CatalogService Catalog { get; }
     public IconService Icons { get; }
     public BandaWindow Banda { get; }
+    public HotkeyService Hotkeys { get; }
 
     public int Rescans { get; private set; }
     public int Quits { get; private set; }
@@ -38,6 +41,7 @@ internal sealed class TestHost : ILauncherHost, IDisposable
 
     public void Dispose()
     {
+        Hotkeys.Dispose();
         Icons.Dispose();
         Menu.Dispose();
         _settings.Dispose();

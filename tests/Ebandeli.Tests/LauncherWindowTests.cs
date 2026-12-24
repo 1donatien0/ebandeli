@@ -254,3 +254,32 @@ public class LauncherSearchTests
         Assert.Equal(["Paint"], launcher.Programs.Select(r => r.Label));
     });
 }
+
+public class LauncherWindowsKeyTests
+{
+    [Fact]
+    public void Les_reglages_proposent_la_touche_windows_et_le_vrai_menu_demarrer() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+
+        launcher.ToggleGear();
+
+        Assert.StartsWith("✓", (string)launcher.InterceptItem.Content);
+        Assert.Equal("Menu Démarrer Windows", launcher.WindowsStartItem.Content);
+    });
+
+    [Fact]
+    public void Desactiver_l_interception_est_retenu() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+        launcher.ToggleGear();
+
+        launcher.InterceptItem.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+        Assert.False(host.Settings.InterceptWindowsKey);
+        Assert.False(host.Hotkeys.IsInstalled);
+        Assert.DoesNotContain("✓", (string)launcher.InterceptItem.Content);
+    });
+}

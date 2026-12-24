@@ -108,6 +108,13 @@ internal static class Actions
             Native.LockWorkStation();
     }
 
+    // Ouvre le menu Démarrer de Windows, en simulant un appui sur la touche Windows.
+    public static void OpenWindowsStart()
+    {
+        Native.keybd_event((byte)Native.VkLwin, 0, 0, UIntPtr.Zero);
+        Native.keybd_event((byte)Native.VkLwin, 0, Native.KeyeventfKeyup, UIntPtr.Zero);
+    }
+
     // shutdown.exe est appelé sans fenêtre et sans délai.
     internal static ProcessStartInfo ShutdownInfo => Hidden(SystemFile("shutdown.exe"), "/s /t 0");
 

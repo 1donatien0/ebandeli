@@ -9,6 +9,7 @@ public partial class App : Application, ILauncherHost
     internal SettingsStore Settings { get; private set; } = null!;
     internal CatalogService Catalog { get; private set; } = null!;
     internal IconService Icons { get; private set; } = null!;
+    internal HotkeyService Hotkeys { get; private set; } = null!;
     internal BandaWindow Banda { get; private set; } = null!;
     internal LauncherWindow Launcher { get; private set; } = null!;
     public bool IsExiting { get; private set; }
@@ -17,6 +18,7 @@ public partial class App : Application, ILauncherHost
     CatalogService ILauncherHost.Catalog => Catalog;
     IconService ILauncherHost.Icons => Icons;
     BandaWindow ILauncherHost.Banda => Banda;
+    HotkeyService ILauncherHost.Hotkeys => Hotkeys;
 
     // Un catalogue neuf remplace l'ancien une fois lu ; le menu se recharge alors.
     public async Task RescanAsync()
@@ -39,6 +41,7 @@ public partial class App : Application, ILauncherHost
             Banda.AllowClose = true;
         if (Launcher != null)
             Launcher.AllowClose = true;
+        Hotkeys?.Dispose();
         Icons?.Dispose();
         Log.Info("Arrêt d'Ebandeli.");
         Shutdown();
@@ -66,6 +69,7 @@ public partial class App : Application, ILauncherHost
         Settings = new SettingsStore();
         Catalog = new CatalogService();
         Icons = new IconService(Dispatcher);
+        Hotkeys = new HotkeyService(Dispatcher, () => Launcher?.Toggle());
 
         Banda = new BandaWindow(Settings.BandaLeft, Settings.BandaTop);
         Banda.QuitRequested += Quit;
@@ -78,6 +82,7 @@ public partial class App : Application, ILauncherHost
         QueueIcons(Catalog.Root);
         Launcher = new LauncherWindow(this);
         Banda.Clicked += Launcher.Toggle;
+        Hotkeys.SetEnabled(Settings.InterceptWindowsKey);
         WatchStore(Catalog);
 
         // Le raccourci du dossier Démarrage est recréé s'il a disparu, par exemple après un déplacement d'Ebandeli.

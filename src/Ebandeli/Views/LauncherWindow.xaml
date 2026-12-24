@@ -184,8 +184,10 @@
           <StackPanel>
             <TextBlock Text="Ebandeli" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource AccentBrush}" Margin="12,6,12,0"/>
             <TextBlock Text="Lanceur de cette machine" FontSize="11" Foreground="#F3F7FB" Opacity="0.55" Margin="12,1,12,8"/>
+            <Button x:Name="InterceptItem" Style="{StaticResource FlyoutButton}" Click="Intercept_Click"/>
             <Button x:Name="StartupItem" Style="{StaticResource FlyoutButton}" Click="Startup_Click"/>
             <Border Height="1" Margin="8,4" Background="#22FFFFFF"/>
+            <Button x:Name="WindowsStartItem" Style="{StaticResource FlyoutButton}" Content="Menu Démarrer Windows" Click="WindowsStart_Click"/>
             <Button x:Name="RefreshItem" Style="{StaticResource FlyoutButton}" Content="Actualiser les programmes" Click="Refresh_Click"/>
             <Button x:Name="QuitItem" Style="{StaticResource FlyoutButton}" Content="Quitter Ebandeli" Click="Quit_Click"/>
           </StackPanel>
