@@ -3,7 +3,8 @@ using System.Diagnostics;
 
 namespace Ebandeli.Services;
 
-// Les actions qui sortent d'Ebandeli : ouvrir, montrer l'emplacement, exécuter en administrateur, alimentation.
+// Les actions qui sortent d'Ebandeli : ouvrir, montrer l'emplacement, exécuter en administrateur, alimentation,
+// lancement avec Windows.
 // Chaque commande est d'abord préparée, puis lancée : les tests vérifient la préparation, sans rien lancer.
 internal static class Actions
 {
@@ -123,6 +124,33 @@ internal static class Actions
         UseShellExecute = false,
         CreateNoWindow = true
     };
+
+    public static void SetStartup(bool enabled) =>
+        SetStartup(enabled, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.ProcessPath);
+
+    // Un raccourci dans le dossier Démarrage de l'utilisateur : aucun droit d'administrateur n'est nécessaire.
+    internal static void SetStartup(bool enabled, string startupFolder, string? exe)
+    {
+        var link = Path.Combine(startupFolder, "ebandeli.lnk");
+        if (!enabled)
+        {
+            if (File.Exists(link))
+                File.Delete(link);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(exe) || exe.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Lance ebandeli depuis son programme, pas depuis dotnet run, pour l'ouvrir avec Windows.");
+
+        var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell est indisponible.");
+        Directory.CreateDirectory(startupFolder);
+        dynamic shell = Activator.CreateInstance(type)!;
+        dynamic shortcut = shell.CreateShortcut(link);
+        shortcut.TargetPath = exe;
+        shortcut.WorkingDirectory = Path.GetDirectoryName(exe);
+        shortcut.Description = "ebandeli";
+        shortcut.Save();
+    }
 
     private static ProcessStartInfo Shell(string file, string? arguments) => new()
     {
