@@ -44,6 +44,7 @@ public partial class App : Application
         Settings = new SettingsStore();
         Banda = new BandaWindow(Settings.BandaLeft, Settings.BandaTop);
         Banda.QuitRequested += Quit;
+        Banda.Moved += Settings.SaveBanda;
         Banda.Show();
     }
 

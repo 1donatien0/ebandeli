@@ -16,7 +16,7 @@ public partial class BandaWindow : Window
 
     private readonly double? _savedLeft;
     private readonly double? _savedTop;
-    private bool _pressed;
+    private readonly DragTracker _drag = new();
     private bool _open;
 
     public BandaWindow(double? savedLeft = null, double? savedTop = null)
@@ -28,6 +28,9 @@ public partial class BandaWindow : Window
 
     // Un clic gauche sur la pastille.
     public event Action? Clicked;
+
+    // La pastille a été déplacée puis lâchée : sa nouvelle position, à enregistrer.
+    public event Action<double, double>? Moved;
 
     // « Quitter Ebandeli » dans le menu du clic droit.
     public event Action? QuitRequested;
@@ -77,19 +80,29 @@ public partial class BandaWindow : Window
 
     private void Root_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _pressed = true;
+        _drag.Begin(PointToScreen(e.GetPosition(this)), Left, Top);
         // La souris est capturée par le dessin : capturée par la fenêtre, elle n'atteindrait plus ses gestionnaires.
         Root.CaptureMouse();
         e.Handled = true;
     }
 
+    private void Root_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_drag.Move(PointToScreen(e.GetPosition(this)), VisualTreeHelper.GetDpi(this).DpiScaleX) is not { } position)
+            return;
+        Left = position.X;
+        Top = position.Y;
+    }
+
     private void Root_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (!_pressed)
+        if (!_drag.IsActive)
             return;
-        _pressed = false;
         Root.ReleaseMouseCapture();
-        Clicked?.Invoke();
+        if (_drag.End())
+            Moved?.Invoke(Left, Top);
+        else
+            Clicked?.Invoke();
     }
 
     private void Quit_Click(object sender, RoutedEventArgs e) => QuitRequested?.Invoke();
@@ -102,7 +115,7 @@ public partial class BandaWindow : Window
 
     private void Root_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (!_open && !_pressed)
+        if (!_open && !_drag.IsActive)
             AnimateScale(1);
     }
 

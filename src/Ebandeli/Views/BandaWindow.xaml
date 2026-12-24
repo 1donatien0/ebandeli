@@ -20,6 +20,7 @@
   </Window.Resources>
   <Canvas x:Name="Root" Width="54" Height="54" Background="Transparent"
           MouseLeftButtonDown="Root_MouseLeftButtonDown"
+          MouseMove="Root_MouseMove"
           MouseLeftButtonUp="Root_MouseLeftButtonUp"
           MouseEnter="Root_MouseEnter"
           MouseLeave="Root_MouseLeave">
