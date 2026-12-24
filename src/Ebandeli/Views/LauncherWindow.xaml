@@ -43,7 +43,9 @@
               <DockPanel>
                 <ListBox x:Name="ProgramList" Style="{StaticResource BareList}" Margin="0,6,0,0"
                          ItemContainerStyle="{StaticResource PaperRow}"
-                         ItemTemplate="{StaticResource EntryTemplate}"/>
+                         ItemTemplate="{StaticResource EntryTemplate}"
+                         PreviewMouseMove="List_PreviewMouseMove"
+                         PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp"/>
               </DockPanel>
             </Border>
 

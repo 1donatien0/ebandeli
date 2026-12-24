@@ -37,6 +37,7 @@ public partial class LauncherWindow : Window
         UserNameText.Text = name;
         AvatarBrush.ImageSource = PlaceholderIcons.Avatar(UserIdentity.Initials(name));
         BuildPlaces();
+        RebuildHome();
         _ = LoadPhotoAsync();
     }
 
@@ -54,9 +55,13 @@ public partial class LauncherWindow : Window
             OpenMenu();
     }
 
+    // Recharge la colonne de gauche, par exemple quand le catalogue s'est enrichi.
+    public void RefreshView() => RebuildHome();
+
     public void OpenMenu()
     {
         var generation = ++_openGen;
+        RebuildHome();
         Height = _design.Height;
         BeginAnimation(OpacityProperty, null);
         Opacity = 0;
@@ -153,11 +158,25 @@ public partial class LauncherWindow : Window
         }
     }
 
+    private void RebuildHome()
+    {
+        Programs.Clear();
+        foreach (var row in HomeRows.Build(_host.Settings, _host.Catalog))
+            Programs.Add(row);
+        ProgramList.SelectedIndex = -1;
+        PlaceList.SelectedIndex = -1;
+        if (Programs.Count > 0)
+            ProgramList.ScrollIntoView(Programs[0]);
+    }
+
+    // Un programme lancé rejoint les récents.
     private void Launch(AppEntry entry)
     {
         try
         {
             Actions.Launch(entry);
+            if (entry.Kind == EntryKind.App)
+                _host.Settings.Remember(entry.Key);
             HideMenu();
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
@@ -192,8 +211,11 @@ public partial class LauncherWindow : Window
     {
         if (e.LeftButton == MouseButtonState.Pressed || sender is not ListBox list)
             return;
-        if (ItemAt(list, e.GetPosition(list)) is Row { IsEntry: true } row)
-            list.SelectedItem = row;
+        if (ItemAt(list, e.GetPosition(list)) is not Row { IsEntry: true } row)
+            return;
+        // Une seule ligne sélectionnée à la fois, dans l'une ou l'autre colonne.
+        (list == PlaceList ? ProgramList : PlaceList).SelectedItem = null;
+        list.SelectedItem = row;
     }
 
     private void List_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)

@@ -50,3 +50,32 @@ public class LauncherWindowTests
         Assert.IsAssignableFrom<BitmapSource>(launcher.AvatarBrush.ImageSource);
     });
 }
+
+public class LauncherHomeTests
+{
+    [Fact]
+    public void La_colonne_de_gauche_montre_les_programmes_du_catalogue() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Bloc-notes.lnk");
+        host.Menu.AddFile("Calculatrice.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+
+        Assert.Equal(["Programmes", "Bloc-notes", "Calculatrice"], launcher.Programs.Select(r => r.Label));
+    });
+
+    [Fact]
+    public void Le_menu_se_met_a_jour_quand_le_catalogue_change() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+        Assert.Equal("Aucun programme pour l'instant", Assert.Single(launcher.Programs).Label);
+
+        host.Menu.AddFile("Paint.lnk");
+        host.Catalog.ScanLinks();
+        launcher.RefreshView();
+
+        Assert.Equal(["Programmes", "Paint"], launcher.Programs.Select(r => r.Label));
+    });
+}

@@ -33,13 +33,13 @@ public partial class App : Application, ILauncherHost
         Shutdown();
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
         try
         {
-            Boot();
+            await BootAsync().ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -49,7 +49,7 @@ public partial class App : Application, ILauncherHost
         }
     }
 
-    private void Boot()
+    private async Task BootAsync()
     {
         Log.Info("Démarrage d'Ebandeli.");
         Settings = new SettingsStore();
@@ -61,8 +61,30 @@ public partial class App : Application, ILauncherHost
         Banda.Moved += Settings.SaveBanda;
         Banda.Show();
 
+        // Le menu n'est créé qu'une fois les raccourcis lus : un clic plus tôt ne fait rien.
+        await Task.Run(Catalog.ScanLinks).ConfigureAwait(true);
+        Settings.PurgeUnknown(key => key.StartsWith("app:", StringComparison.OrdinalIgnoreCase) || Catalog.Contains(key));
+        QueueIcons(Catalog.Root);
         Launcher = new LauncherWindow(this);
         Banda.Clicked += Launcher.Toggle;
+
+        // Les applications du Store arrivent quelques secondes plus tard.
+        Catalog.Changed += () =>
+        {
+            Settings.PurgeUnknown(Catalog.Contains);
+            Launcher.RefreshView();
+        };
+        _ = Catalog.ScanStoreAsync(Dispatcher, Icons);
+    }
+
+    private void QueueIcons(AppEntry node)
+    {
+        foreach (var child in node.Children)
+        {
+            Icons.Request(child, child.IconPath ?? child.LinkPath);
+            if (child.IsFolder)
+                QueueIcons(child);
+        }
     }
 
     // Une erreur imprévue est notée dans le journal ; Ebandeli reste ouvert.
