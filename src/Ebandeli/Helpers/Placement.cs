@@ -27,4 +27,30 @@ internal static class Placement
         left is double x && top is double y
         && double.IsFinite(x) && double.IsFinite(y)
         && x > MinCoordinate && y > MinCoordinate && x < MaxLeft && y < MaxTop;
+
+    // Écart minimal entre le menu et les bords de la zone de travail.
+    public const double MenuMargin = 4;
+    public const double MenuMinHeight = 480;
+
+    // Le menu s'ouvre au-dessus de la pastille, sans sortir de la zone de travail.
+    // Sur un petit écran, il raccourcit, sans descendre sous 480 unités.
+    public static Rect MenuBounds(Point banda, Size design, Rect work)
+    {
+        var height = design.Height;
+        var available = work.Height - 24;
+        if (available < height)
+            height = Math.Max(MenuMinHeight, available);
+
+        var left = banda.X - 10;
+        var top = banda.Y - height + 24;
+        if (left < work.Left + MenuMargin)
+            left = work.Left + MenuMargin;
+        if (left + design.Width > work.Right - MenuMargin)
+            left = work.Right - design.Width - MenuMargin;
+        if (top < work.Top + MenuMargin)
+            top = work.Top + MenuMargin;
+        if (top + height > work.Bottom - MenuMargin)
+            top = Math.Max(work.Top + MenuMargin, work.Bottom - height - MenuMargin);
+        return new Rect(left, top, design.Width, height);
+    }
 }
