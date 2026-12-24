@@ -14,6 +14,8 @@ public partial class App : Application, ILauncherHost
     internal LauncherWindow Launcher { get; private set; } = null!;
     public bool IsExiting { get; private set; }
 
+    private SingleInstance? _instance;
+
     SettingsStore ILauncherHost.Settings => Settings;
     CatalogService ILauncherHost.Catalog => Catalog;
     IconService ILauncherHost.Icons => Icons;
@@ -43,6 +45,7 @@ public partial class App : Application, ILauncherHost
             Launcher.AllowClose = true;
         Hotkeys?.Dispose();
         Icons?.Dispose();
+        _instance?.Dispose();
         Log.Info("Arrêt d'Ebandeli.");
         Shutdown();
     }
@@ -51,6 +54,17 @@ public partial class App : Application, ILauncherHost
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
+
+        // Ebandeli tourne déjà : son menu s'ouvre, et ce second lancement s'arrête là.
+        _instance = SingleInstance.Acquire();
+        if (!_instance.IsFirst)
+        {
+            _instance.Dispose();
+            _instance = null;
+            Shutdown();
+            return;
+        }
+
         try
         {
             await BootAsync().ConfigureAwait(true);
@@ -83,6 +97,7 @@ public partial class App : Application, ILauncherHost
         Launcher = new LauncherWindow(this);
         Banda.Clicked += Launcher.Toggle;
         Hotkeys.SetEnabled(Settings.InterceptWindowsKey);
+        _instance?.Listen(() => Dispatcher.BeginInvoke(() => Launcher.OpenMenu()));
         WatchStore(Catalog);
 
         // Le raccourci du dossier Démarrage est recréé s'il a disparu, par exemple après un déplacement d'Ebandeli.
