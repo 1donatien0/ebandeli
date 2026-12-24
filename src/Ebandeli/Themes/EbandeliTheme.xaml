@@ -1,5 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:helpers="clr-namespace:Ebandeli.Helpers">
+  <helpers:BoolVisConverter x:Key="Vis"/>
   <!-- Les couleurs d'Ebandeli : le cuivre d'accent, le texte sur fond clair (papier) et sur fond laqué. -->
   <SolidColorBrush x:Key="AccentBrush" Color="#FFD4894A"/>
   <SolidColorBrush x:Key="PaperText" Color="#FF1C2836"/>
@@ -131,6 +133,228 @@
               <Setter TargetName="Bd" Property="Background" Value="#FFE3EEF6"/>
             </Trigger>
           </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Les listes, le modèle d'une ligne et les menus du clic droit. -->
+  <Style x:Key="BareList" TargetType="ListBox">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="0,4"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="False"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBox">
+          <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto"
+                        CanContentScroll="False">
+            <ItemsPresenter/>
+          </ScrollViewer>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Resources>
+      <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="10"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ScrollBar">
+              <Grid x:Name="Bg" Width="10">
+                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                  <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                  </Track.DecreaseRepeatButton>
+                  <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                  </Track.IncreaseRepeatButton>
+                  <Track.Thumb>
+                    <Thumb>
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                          <Border Background="#66808A96" CornerRadius="4" Margin="2,2"/>
+                        </ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                </Track>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                  <Setter TargetName="Bg" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </Style.Resources>
+  </Style>
+
+  <DataTemplate x:Key="EntryTemplate">
+    <Grid>
+      <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="SemiBold" Opacity="0.58"
+                 Margin="8,7,8,2"
+                 Visibility="{Binding IsHeader, Converter={StaticResource Vis}}"/>
+      <Border Height="1" Margin="8,4" VerticalAlignment="Center" Opacity="0.22"
+              Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+              Visibility="{Binding IsSeparator, Converter={StaticResource Vis}}"/>
+      <Grid Visibility="{Binding IsEntry, Converter={StaticResource Vis}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="24"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Image Width="20" Height="20" Source="{Binding App.Icon}" VerticalAlignment="Center"
+               RenderOptions.BitmapScalingMode="HighQuality"/>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,4,0">
+          <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.62" TextTrimming="CharacterEllipsis"
+                     Visibility="{Binding HasSubtitle, Converter={StaticResource Vis}}"/>
+        </StackPanel>
+        <Button Grid.Column="2" Style="{StaticResource PinButton}"
+                ToolTip="{Binding PinTip}" Visibility="{Binding CanPin, Converter={StaticResource Vis}}">
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="{Binding PinGlyph}" FontSize="12" VerticalAlignment="Center"/>
+        </Button>
+      </Grid>
+    </Grid>
+  </DataTemplate>
+
+  <Style x:Key="PaperRow" TargetType="ListBoxItem">
+    <Setter Property="Foreground" Value="{StaticResource PaperText}"/>
+    <Setter Property="FontSize" Value="13.5"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Margin="8,1" MinHeight="{TemplateBinding MinHeight}">
+            <Grid>
+              <Border x:Name="Mark" Width="3" HorizontalAlignment="Left" Margin="0,8,0,8" CornerRadius="2" Background="Transparent"/>
+              <ContentPresenter Margin="8,0,6,0" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="#FFE4EEF6"/>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="#FFD3E5F2"/>
+              <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentBrush}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding IsHeader}" Value="True">
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="MinHeight" Value="24"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="MinHeight" Value="12"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="LacquerRow" TargetType="ListBoxItem">
+    <Setter Property="Foreground" Value="{StaticResource LacquerText}"/>
+    <Setter Property="FontSize" Value="13.5"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Margin="8,1" MinHeight="{TemplateBinding MinHeight}">
+            <Grid>
+              <Border x:Name="Mark" Width="3" HorizontalAlignment="Left" Margin="0,8,0,8" CornerRadius="2" Background="Transparent"/>
+              <ContentPresenter Margin="8,0,6,0" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF"/>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="#36FFFFFF"/>
+              <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentBrush}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding IsHeader}" Value="True">
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="MinHeight" Value="24"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="MinHeight" Value="12"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="ebandeliMenu" TargetType="ContextMenu">
+    <Setter Property="Background" Value="#F2142433"/>
+    <Setter Property="Foreground" Value="#F3F7FB"/>
+    <Setter Property="BorderBrush" Value="#33FFFFFF"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="HasDropShadow" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1" CornerRadius="10" Padding="4">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.4" Direction="270"/>
+            </Border.Effect>
+            <ItemsPresenter/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="ebandeliMenuItem" TargetType="MenuItem">
+    <Setter Property="Foreground" Value="#F3F7FB"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}">
+            <ContentPresenter ContentSource="Header"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="#30FFFFFF"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.4"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="MenuRule" TargetType="Separator">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Separator">
+          <Border Height="1" Margin="8,4" Background="#22FFFFFF"/>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
