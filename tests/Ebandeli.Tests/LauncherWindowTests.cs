@@ -79,3 +79,66 @@ public class LauncherHomeTests
         Assert.Equal(["Programmes", "Paint"], launcher.Programs.Select(r => r.Label));
     });
 }
+
+public class LauncherBrowseTests
+{
+    [Fact]
+    public void Tous_les_programmes_puis_un_dossier_puis_retour() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Word.lnk");
+        host.Menu.AddFile("Outils", "Calculette.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+
+        launcher.ShowAllPrograms();
+        Assert.True(launcher.IsBrowsing);
+        Assert.Equal("Retour", launcher.AllLabel.Text);
+        Assert.Equal(["Outils", "Word"], launcher.Programs.Select(r => r.Label));
+
+        launcher.Open(launcher.Programs[0]);
+        Assert.Equal("Outils", launcher.CurrentFolder!.Name);
+        Assert.Equal(["Outils", "Calculette"], launcher.Programs.Select(r => r.Label));
+
+        launcher.GoBack();
+        Assert.Null(launcher.CurrentFolder);
+        Assert.True(launcher.IsBrowsing);
+
+        launcher.GoBack();
+        Assert.False(launcher.IsBrowsing);
+        Assert.Equal("Tous les programmes", launcher.AllLabel.Text);
+    });
+
+    [Fact]
+    public void Epingler_place_le_programme_en_tete() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Alpha.lnk");
+        host.Menu.AddFile("Bêta.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+        Assert.Equal(System.Windows.Visibility.Visible, launcher.PinHint.Visibility);
+
+        launcher.TogglePin(host.Catalog.Apps.Single(a => a.Name == "Bêta"));
+
+        Assert.Equal(["Épinglés", "Bêta", "Autres", "Alpha"], launcher.Programs.Select(r => r.Label));
+        Assert.Equal(System.Windows.Visibility.Collapsed, launcher.PinHint.Visibility);
+        Assert.Single(host.Settings.Pins);
+    });
+
+    [Fact]
+    public void Retirer_une_epingle_rend_le_programme_aux_suggestions() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        host.Menu.AddFile("Alpha.lnk");
+        host.Catalog.ScanLinks();
+        var launcher = new LauncherWindow(host);
+        var alpha = host.Catalog.Apps.Single();
+
+        launcher.TogglePin(alpha);
+        launcher.TogglePin(alpha);
+
+        Assert.Equal(["Programmes", "Alpha"], launcher.Programs.Select(r => r.Label));
+        Assert.Empty(host.Settings.Pins);
+    });
+}

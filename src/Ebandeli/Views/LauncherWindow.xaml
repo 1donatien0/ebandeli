@@ -41,11 +41,21 @@
             <!-- Colonne de gauche, sur fond clair : les programmes. -->
             <Border Background="#F7F6F8FB">
               <DockPanel>
+                <Button x:Name="AllButton" DockPanel.Dock="Bottom" Style="{StaticResource AllProgramsButton}" Click="AllPrograms_Click">
+                  <Grid>
+                    <TextBlock x:Name="AllLabel" Text="Tous les programmes" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="AllChevron" FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="12"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.7"/>
+                  </Grid>
+                </Button>
+                <TextBlock x:Name="PinHint" DockPanel.Dock="Bottom" Text="Clic droit pour épingler."
+                           Margin="16,0,16,8" FontSize="11" Opacity="0.55" TextWrapping="Wrap"/>
                 <ListBox x:Name="ProgramList" Style="{StaticResource BareList}" Margin="0,6,0,0"
                          ItemContainerStyle="{StaticResource PaperRow}"
                          ItemTemplate="{StaticResource EntryTemplate}"
                          PreviewMouseMove="List_PreviewMouseMove"
-                         PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp"/>
+                         PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp"
+                         PreviewMouseRightButtonUp="List_PreviewMouseRightButtonUp"/>
               </DockPanel>
             </Border>
 

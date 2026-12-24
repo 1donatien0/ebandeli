@@ -16,7 +16,11 @@ public partial class LauncherWindow : Window
     private readonly ILauncherHost _host;
     private readonly Size _design;
     private readonly DispatcherTimer _noteTimer;
+    private Mode _mode = Mode.Home;
+    private Column _column = Column.Programs;
+    private AppEntry? _folder;
     private int _openGen;
+    private int _menuGuard;
 
     internal LauncherWindow(ILauncherHost host)
     {
@@ -33,11 +37,12 @@ public partial class LauncherWindow : Window
             NoteText.Text = "";
         };
 
+        ProgramList.AddHandler(Button.ClickEvent, new RoutedEventHandler(Pin_Click));
         var name = UserIdentity.DisplayName();
         UserNameText.Text = name;
         AvatarBrush.ImageSource = PlaceholderIcons.Avatar(UserIdentity.Initials(name));
         BuildPlaces();
-        RebuildHome();
+        Rebuild();
         _ = LoadPhotoAsync();
     }
 
@@ -56,12 +61,12 @@ public partial class LauncherWindow : Window
     }
 
     // Recharge la colonne de gauche, par exemple quand le catalogue s'est enrichi.
-    public void RefreshView() => RebuildHome();
+    public void RefreshView() => Rebuild();
 
     public void OpenMenu()
     {
         var generation = ++_openGen;
-        RebuildHome();
+        ResetToHome();
         Height = _design.Height;
         BeginAnimation(OpacityProperty, null);
         Opacity = 0;
@@ -125,7 +130,7 @@ public partial class LauncherWindow : Window
         base.OnDeactivated(e);
         Dispatcher.BeginInvoke(() =>
         {
-            if (!IsVisible)
+            if (_menuGuard > 0 || !IsVisible)
                 return;
             var foreground = Native.GetForegroundWindow();
             var self = new WindowInteropHelper(this).Handle;
@@ -158,15 +163,78 @@ public partial class LauncherWindow : Window
         }
     }
 
-    private void RebuildHome()
+    internal bool IsBrowsing => _mode == Mode.Browse;
+
+    internal AppEntry? CurrentFolder => _folder;
+
+    // « Tous les programmes » : la racine du catalogue.
+    internal void ShowAllPrograms()
     {
+        _mode = Mode.Browse;
+        _folder = null;
+        _column = Column.Programs;
+        Rebuild();
+    }
+
+    // Remonte d'un dossier ; depuis la racine de « Tous les programmes », revient à l'accueil.
+    internal void GoBack()
+    {
+        if (_mode != Mode.Browse)
+            return;
+        if (_folder == null)
+            _mode = Mode.Home;
+        else
+            _folder = _folder.Parent;
+        Rebuild();
+    }
+
+    internal void TogglePin(AppEntry app)
+    {
+        _host.Settings.TogglePin(app.Key);
+        Rebuild();
+    }
+
+    // Un dossier s'ouvre dans la liste ; un programme ou un emplacement se lance.
+    internal void Open(Row row)
+    {
+        if (row.App is not { } entry)
+            return;
+        if (entry.IsFolder)
+        {
+            _mode = Mode.Browse;
+            _folder = entry;
+            _column = Column.Programs;
+            Rebuild();
+            return;
+        }
+        Launch(entry);
+    }
+
+    private void ResetToHome()
+    {
+        _mode = Mode.Home;
+        _folder = null;
+        _column = Column.Programs;
+        Rebuild();
+    }
+
+    private void Rebuild()
+    {
+        var rows = _mode == Mode.Browse
+            ? BrowseRows.Build(_folder, _host.Catalog, _host.Settings)
+            : HomeRows.Build(_host.Settings, _host.Catalog);
         Programs.Clear();
-        foreach (var row in HomeRows.Build(_host.Settings, _host.Catalog))
+        foreach (var row in rows)
             Programs.Add(row);
         ProgramList.SelectedIndex = -1;
         PlaceList.SelectedIndex = -1;
         if (Programs.Count > 0)
             ProgramList.ScrollIntoView(Programs[0]);
+
+        var browsing = _mode == Mode.Browse;
+        AllLabel.Text = browsing ? "Retour" : "Tous les programmes";
+        AllChevron.Text = browsing ? "\uE76B" : "\uE76C";
+        PinHint.Visibility = _mode == Mode.Home && _host.Settings.Pins.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // Un programme lancé rejoint les récents.
@@ -198,13 +266,145 @@ public partial class LauncherWindow : Window
         _noteTimer.Start();
     }
 
+    // Le menu se commande aussi au clavier : flèches, Début, Fin, Entrée, Retour arrière et Échap.
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        switch (e.Key)
         {
-            HideMenu();
-            e.Handled = true;
+            case Key.Escape when _mode == Mode.Browse:
+            case Key.Back when _mode == Mode.Browse:
+                GoBack();
+                break;
+            case Key.Escape:
+                HideMenu();
+                break;
+            case Key.Down or Key.Up:
+                Select(ActiveList(), RowCursor.Step(Rows(ActiveList()), ActiveList().SelectedIndex, e.Key == Key.Down ? 1 : -1));
+                break;
+            case Key.Home:
+                Select(ActiveList(), RowCursor.First(Rows(ActiveList())));
+                break;
+            case Key.End:
+                Select(ActiveList(), RowCursor.Last(Rows(ActiveList())));
+                break;
+            case Key.Right:
+                UseColumn(Column.Places);
+                break;
+            case Key.Left:
+                UseColumn(Column.Programs);
+                break;
+            case Key.Enter:
+                LaunchSelected();
+                break;
+            default:
+                return;
         }
+        e.Handled = true;
+    }
+
+    private void AllPrograms_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mode == Mode.Browse)
+            GoBack();
+        else
+            ShowAllPrograms();
+    }
+
+    // Le bouton d'épingle, au bout d'une ligne.
+    private void Pin_Click(object sender, RoutedEventArgs e)
+    {
+        if (Ancestor<Button>(e.OriginalSource as DependencyObject)?.DataContext is not Row { CanPin: true, App: { } app })
+            return;
+        e.Handled = true;
+        TogglePin(app);
+    }
+
+    private void List_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ListBox list || ItemAt(list, e.GetPosition(list)) is not Row { IsEntry: true, App: { Kind: EntryKind.App } app } row)
+            return;
+        e.Handled = true;
+        list.SelectedItem = row;
+        ShowAppMenu(app);
+    }
+
+    // Le menu du clic droit sur un programme.
+    private void ShowAppMenu(AppEntry app)
+    {
+        var menu = new ContextMenu
+        {
+            Style = (Style)FindResource("ebandeliMenu"),
+            Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint
+        };
+        menu.Items.Add(Item("Ouvrir", () => Launch(app)));
+        menu.Items.Add(Item(_host.Settings.IsPinned(app.Key) ? "Retirer d'Ebandeli" : "Épingler à Ebandeli", () => TogglePin(app)));
+        var canReveal = Actions.CanReveal(app);
+        var canAdmin = Actions.CanAdmin(app);
+        if (canReveal || canAdmin)
+            menu.Items.Add(new Separator { Style = (Style)FindResource("MenuRule") });
+        if (canReveal)
+            menu.Items.Add(Item("Ouvrir l'emplacement du fichier", () => Run(() => Actions.Reveal(app), "Emplacement introuvable.")));
+        if (canAdmin)
+            menu.Items.Add(Item("Exécuter en tant qu'administrateur", () => Run(() => Actions.RunAsAdmin(app), "Impossible d'ouvrir cet élément.")));
+
+        // Tant que le menu est ouvert, la fenêtre principale ne doit pas se refermer.
+        menu.Opened += (_, _) => _menuGuard++;
+        menu.Closed += (_, _) => _menuGuard = Math.Max(0, _menuGuard - 1);
+        menu.IsOpen = true;
+    }
+
+    private MenuItem Item(string header, Action click)
+    {
+        var item = new MenuItem { Header = header, Style = (Style)FindResource("ebandeliMenuItem") };
+        item.Click += (_, _) => click();
+        return item;
+    }
+
+    private void Run(Action action, string failure)
+    {
+        try
+        {
+            action();
+            HideMenu();
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            Note("Ouverture annulée.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+            Note(failure);
+        }
+    }
+
+    private void LaunchSelected()
+    {
+        var list = ActiveList();
+        if (list.SelectedItem is Row { IsEntry: true } row)
+            Open(row);
+        else if (RowCursor.First(Rows(list)) is var first and >= 0)
+            Open(Rows(list)[first]);
+    }
+
+    private void UseColumn(Column column)
+    {
+        _column = column;
+        (column == Column.Places ? ProgramList : PlaceList).SelectedItem = null;
+        var list = ActiveList();
+        if (list.SelectedIndex < 0)
+            Select(list, RowCursor.First(Rows(list)));
+    }
+
+    private ListBox ActiveList() => _column == Column.Places ? PlaceList : ProgramList;
+
+    private IReadOnlyList<Row> Rows(ListBox list) => list == PlaceList ? Places : Programs;
+
+    private static void Select(ListBox list, int index)
+    {
+        list.SelectedIndex = index;
+        if (index >= 0)
+            list.ScrollIntoView(list.Items[index]);
     }
 
     private void List_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -214,16 +414,19 @@ public partial class LauncherWindow : Window
         if (ItemAt(list, e.GetPosition(list)) is not Row { IsEntry: true } row)
             return;
         // Une seule ligne sélectionnée à la fois, dans l'une ou l'autre colonne.
+        _column = list == PlaceList ? Column.Places : Column.Programs;
         (list == PlaceList ? ProgramList : PlaceList).SelectedItem = null;
         list.SelectedItem = row;
     }
 
     private void List_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not ListBox list || ItemAt(list, e.GetPosition(list)) is not Row { IsEntry: true, App: { } entry })
+        if (sender is not ListBox list || Ancestor<Button>(e.OriginalSource as DependencyObject) != null)
+            return;
+        if (ItemAt(list, e.GetPosition(list)) is not Row { IsEntry: true } row)
             return;
         e.Handled = true;
-        Launch(entry);
+        Open(row);
     }
 
     private void ClipHost_SizeChanged(object sender, SizeChangedEventArgs e) =>
@@ -234,6 +437,13 @@ public partial class LauncherWindow : Window
         var hit = list.InputHitTest(position) as DependencyObject;
         var container = ItemsControl.ContainerFromElement(list, hit) as ListBoxItem;
         return container?.DataContext as Row;
+    }
+
+    private static T? Ancestor<T>(DependencyObject? source) where T : DependencyObject
+    {
+        while (source != null && source is not T)
+            source = VisualTreeHelper.GetParent(source) ?? LogicalTreeHelper.GetParent(source);
+        return source as T;
     }
 
     private async Task LoadPhotoAsync()
@@ -249,4 +459,8 @@ public partial class LauncherWindow : Window
             Log.Error(ex);
         }
     }
+
+    private enum Mode { Home, Browse }
+
+    private enum Column { Programs, Places }
 }
