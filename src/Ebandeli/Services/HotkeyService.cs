@@ -13,14 +13,17 @@ internal sealed class HotkeyService : IDisposable
     // Le délégué est gardé en champ : sans cela, le ramasse-miettes le libérerait sous le crochet.
     private readonly Native.HookProc _proc;
     private readonly WinKeyState _state = new();
+    private readonly Func<bool> _debugging;
     private IntPtr _hook;
     private bool _enabled;
     private int _dismissGen;
 
-    public HotkeyService(Dispatcher dispatcher, Action toggle)
+    // Le débogueur est consulté par une fonction, que les tests peuvent remplacer.
+    public HotkeyService(Dispatcher dispatcher, Action toggle, Func<bool>? debugging = null)
     {
         _dispatcher = dispatcher;
         _toggle = toggle;
+        _debugging = debugging ?? (() => Debugger.IsAttached);
         _proc = Hook;
     }
 
@@ -44,6 +47,12 @@ internal sealed class HotkeyService : IDisposable
     {
         if (_hook != IntPtr.Zero)
             return;
+        // Sous le débogueur, un point d'arrêt figerait le crochet, et avec lui le clavier et la souris de Windows.
+        if (_debugging())
+        {
+            Log.Info("Débogueur attaché : la touche Windows n'est pas interceptée.");
+            return;
+        }
         var module = Process.GetCurrentProcess().MainModule?.ModuleName;
         _hook = Native.SetWindowsHookEx(Native.WhKeyboardLl, _proc, Native.GetModuleHandle(module), 0);
         if (_hook == IntPtr.Zero)
