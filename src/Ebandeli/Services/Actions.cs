@@ -147,7 +147,7 @@ internal static class Actions
         }
 
         if (string.IsNullOrEmpty(exe) || exe.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Lance ebandeli depuis son programme, pas depuis dotnet run, pour l'ouvrir avec Windows.");
+            throw new InvalidOperationException("Lance Ebandeli depuis son programme, pas depuis dotnet run, pour l'ouvrir avec Windows.");
 
         var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell est indisponible.");
         Directory.CreateDirectory(startupFolder);
@@ -155,7 +155,7 @@ internal static class Actions
         dynamic shortcut = shell.CreateShortcut(link);
         shortcut.TargetPath = exe;
         shortcut.WorkingDirectory = Path.GetDirectoryName(exe);
-        shortcut.Description = "ebandeli";
+        shortcut.Description = "Ebandeli";
         shortcut.Save();
     }
 

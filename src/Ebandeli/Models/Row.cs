@@ -12,7 +12,7 @@ public sealed class Row
     public bool CanPin { get; init; }
     public bool IsPinned { get; init; }
     public string PinGlyph { get; init; } = "\uE718";
-    public string PinTip { get; init; } = "Épingler à ebandeli";
+    public string PinTip { get; init; } = "Épingler à Ebandeli";
 
     public static Row Header(string label) => new() { IsHeader = true, Label = label };
 
@@ -26,6 +26,6 @@ public sealed class Row
         CanPin = canPin,
         IsPinned = pinned,
         PinGlyph = pinned ? "\uE841" : "\uE718",
-        PinTip = pinned ? "Retirer d'ebandeli" : "Épingler à ebandeli"
+        PinTip = pinned ? "Retirer d'Ebandeli" : "Épingler à Ebandeli"
     };
 }

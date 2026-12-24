@@ -12,9 +12,12 @@
     <AssemblyName>ebandeli</AssemblyName>
     <RootNamespace>Ebandeli</RootNamespace>
     <Version>1.0.0</Version>
-    <Product>ebandeli</Product>
-    <Company>ebandeli</Company>
-    <Description>Lanceur personnel au verre fumé, pour cette machine.</Description>
+    <!-- Le nom affiché dans les propriétés du fichier et dans le Gestionnaire des tâches. -->
+    <AssemblyTitle>Ebandeli</AssemblyTitle>
+    <Product>Ebandeli</Product>
+    <Company>Dona By</Company>
+    <Copyright>© 2026 Donatien Byakombe</Copyright>
+    <Description>Lanceur personnel pour Windows.</Description>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
