@@ -2,7 +2,7 @@
 
 Les changements importants de chaque version d'Ebandeli sont notés ici, de la plus récente à la plus ancienne. Les numéros suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
-## 1.0.0 (à paraître)
+## 1.0.0 (24 décembre 2026)
 
 Première version publique d'Ebandeli.
 
