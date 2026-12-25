@@ -159,7 +159,7 @@ public partial class LauncherWindow : Window
     private void Place()
     {
         var banda = new Point(_host.Banda.Left, _host.Banda.Top);
-        var bounds = Placement.MenuBounds(banda, _design, ScreenUtil.Of(this).Work);
+        var bounds = Placement.MenuBounds(banda, _design, ScreenUtil.Of(this).Work, _host.Banda.Height);
         Height = bounds.Height;
         Left = bounds.Left;
         Top = bounds.Top;
