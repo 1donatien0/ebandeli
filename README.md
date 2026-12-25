@@ -4,6 +4,11 @@ Lanceur personnel pour Windows. Une pastille flottante, Banda, ouvre un menu qui
 
 Les noms viennent du lingala : **Ebandeli** signifie « commencement », et **Banda** « commence ».
 
+<p align="center">
+  <img src="docs/captures/menu.png" alt="Le menu d'Ebandeli, ouvert au-dessus de la pastille" width="400">
+  <img src="docs/captures/recherche.png" alt="La recherche d'Ebandeli : programmes, applications et fichiers" width="400">
+</p>
+
 ## Fonctionnalités
 
 - **Pastille flottante** : toujours visible, déplaçable ; sa position est retenue d'un lancement à l'autre.
@@ -83,6 +88,7 @@ src/Ebandeli/
   Helpers/     Journal, texte, écran, placement
 tests/         Tests unitaires (xUnit)
 installer/     Script Inno Setup et script de construction
+docs/          Captures d'écran du README
 ```
 
 ### Créer l'installateur
