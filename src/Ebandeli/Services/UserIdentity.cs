@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Security.Principal;
 using System.Windows.Media;
+using Microsoft.Win32;
 using System.Windows.Media.Imaging;
 
 namespace Ebandeli.Services;
@@ -9,6 +11,12 @@ internal static class UserIdentity
 {
     private static readonly string PhotoFolder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\AccountPictures");
+
+    // Pour un compte local, Windows note ici les chemins de la photo, en plusieurs tailles (Image32 à Image1080).
+    private const string AccountPictureKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\";
+
+    // L'avatar mesure 46 points : 192 pixels restent nets jusqu'à une échelle de 400 %.
+    internal const int PreferredSize = 192;
 
     // Le nom complet du compte (format 3 : nom d'affichage), sinon le nom d'utilisateur.
     public static string DisplayName()
@@ -37,10 +45,63 @@ internal static class UserIdentity
         return parts.Length == 0 ? "•" : char.ToUpperInvariant(parts[0][0]).ToString();
     }
 
-    // La photo la plus récente du compte : une image simple, ou celle cachée dans un fichier .accountpicture-ms.
-    public static byte[]? ReadPhotoBytes(string? folder = null)
+    // La photo d'un compte local, notée dans le registre ; sinon la plus récente du dossier AccountPictures.
+    // Les tests passent leurs propres valeurs du registre ; null lit le vrai registre.
+    public static byte[]? ReadPhotoBytes(string? folder = null, IReadOnlyDictionary<string, string>? registry = null)
     {
-        folder ??= PhotoFolder;
+        try
+        {
+            if (PickLocalPhoto(registry ?? ReadRegistryPhotos()) is { } local)
+                return File.ReadAllBytes(local);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+        }
+        return ReadFolderPhoto(folder ?? PhotoFolder);
+    }
+
+    // Parmi les tailles notées, la plus petite d'au moins 192 pixels, sinon la plus grande ; seulement des fichiers présents.
+    internal static string? PickLocalPhoto(IReadOnlyDictionary<string, string> values)
+    {
+        var photos = values
+            .Select(v => (Size: v.Key.StartsWith("Image", StringComparison.Ordinal) && int.TryParse(v.Key.AsSpan(5), out var size) ? size : 0, Path: v.Value))
+            .Where(p => p.Size > 0 && !string.IsNullOrWhiteSpace(p.Path) && File.Exists(p.Path))
+            .OrderBy(p => p.Size)
+            .ToList();
+        if (photos.Count == 0)
+            return null;
+        var sharp = photos.FindIndex(p => p.Size >= PreferredSize);
+        return photos[sharp >= 0 ? sharp : photos.Count - 1].Path;
+    }
+
+    private static IReadOnlyDictionary<string, string> ReadRegistryPhotos()
+    {
+        var values = new Dictionary<string, string>();
+        try
+        {
+            var sid = WindowsIdentity.GetCurrent().User?.Value;
+            if (sid == null)
+                return values;
+            using var key = Registry.LocalMachine.OpenSubKey(AccountPictureKey + sid);
+            if (key == null)
+                return values;
+            foreach (var name in key.GetValueNames())
+            {
+                if (key.GetValue(name) is string path)
+                    values[name] = path;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+        }
+        return values;
+    }
+
+    // La photo la plus récente du dossier : une image simple, ou celle cachée dans un fichier .accountpicture-ms.
+    private static byte[]? ReadFolderPhoto(string folder)
+    {
         try
         {
             if (!Directory.Exists(folder))
