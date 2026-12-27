@@ -47,7 +47,6 @@ public partial class LauncherWindow : Window
         };
 
         ProgramList.AddHandler(Button.ClickEvent, new RoutedEventHandler(Pin_Click));
-        BuildPowerItems();
         var name = UserIdentity.DisplayName();
         UserNameText.Text = name;
         AvatarBrush.ImageSource = PlaceholderIcons.Avatar(UserIdentity.Initials(name));
@@ -389,6 +388,8 @@ public partial class LauncherWindow : Window
     {
         var open = IsPowerOpen;
         DismissFlyouts();
+        if (!open)
+            BuildPowerItems();
         PowerFlyout.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -407,13 +408,14 @@ public partial class LauncherWindow : Window
         GearFlyout.Visibility = Visibility.Collapsed;
     }
 
+    // Refait à chaque ouverture : la veille prolongée peut être activée ou désactivée entre-temps.
     private void BuildPowerItems()
     {
-        for (var i = 0; i < PowerMenu.Commands.Count; i++)
+        PowerItems.Children.Clear();
+        foreach (var command in PowerMenu.Available(Actions.CanHibernate))
         {
-            if (i == PowerMenu.SessionStart)
+            if (command.Tag == PowerMenu.SessionStart)
                 PowerItems.Children.Add(new Border { Height = 1, Margin = new Thickness(8, 4, 8, 4), Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)) });
-            var command = PowerMenu.Commands[i];
             var button = new Button { Style = (Style)FindResource("FlyoutButton"), Content = command.Label, Tag = command.Tag };
             button.Click += (_, _) => RunPower(command.Run);
             PowerItems.Children.Add(button);

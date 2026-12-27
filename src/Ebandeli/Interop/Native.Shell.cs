@@ -41,6 +41,10 @@ internal static partial class Native
     [DllImport("powrprof.dll", SetLastError = true)]
     public static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
 
+    [DllImport("powrprof.dll")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static extern bool IsPwrHibernateAllowed();
+
     [DllImport("secur32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern byte GetUserNameEx(int nameFormat, StringBuilder userName, ref uint userNameSize);
 

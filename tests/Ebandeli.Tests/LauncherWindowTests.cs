@@ -1,4 +1,5 @@
 using System.Windows.Media.Imaging;
+using Ebandeli.Services;
 using Ebandeli.Views;
 
 namespace Ebandeli.Tests;
@@ -146,7 +147,7 @@ public class LauncherBrowseTests
 public class LauncherFlyoutTests
 {
     [Fact]
-    public void Le_bouton_d_alimentation_ouvre_six_commandes() => Sta.Run(() =>
+    public void Le_bouton_d_alimentation_ouvre_les_commandes_disponibles() => Sta.Run(() =>
     {
         using var host = new TestHost();
         var launcher = new LauncherWindow(host);
@@ -156,9 +157,13 @@ public class LauncherFlyoutTests
         Assert.True(launcher.IsPowerOpen);
         Assert.False(launcher.IsGearOpen);
         var buttons = launcher.PowerItems.Children.OfType<System.Windows.Controls.Button>().ToList();
-        Assert.Equal(PowerMenu.Commands.Select(c => c.Label), buttons.Select(b => (string)b.Content));
+        Assert.Equal(PowerMenu.Available(Actions.CanHibernate).Select(c => c.Label), buttons.Select(b => (string)b.Content));
         launcher.TogglePower();
         Assert.False(launcher.IsPowerOpen);
+
+        // Une seconde ouverture ne double pas la liste.
+        launcher.TogglePower();
+        Assert.Equal(buttons.Count, launcher.PowerItems.Children.OfType<System.Windows.Controls.Button>().Count());
     });
 
     [Fact]

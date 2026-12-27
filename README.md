@@ -15,7 +15,7 @@ Les noms viennent du lingala : **Ebandeli** signifie « commencement », et **Ba
 - **Programmes** : ceux du menu Démarrer de Windows et les applications du Microsoft Store, avec les programmes épinglés et les derniers utilisés.
 - **Recherche** : programmes, dossiers et fichiers du Bureau, des Documents et des Téléchargements, sans tenir compte des accents ni des majuscules. Un texte inconnu peut être exécuté comme une commande.
 - **Touche Windows** : tapée seule, elle ouvre Ebandeli. Les combinaisons comme Windows + E gardent leur effet, et l'interception se désactive dans les réglages.
-- **Alimentation** : veille, arrêt, redémarrage, verrouillage, fermeture de session et changement d'utilisateur.
+- **Alimentation** : veille, veille prolongée si Windows la permet, arrêt, redémarrage, verrouillage, fermeture de session et changement d'utilisateur.
 - **Icône de notification** : ouvrir Ebandeli, régler la touche Windows et le lancement avec Windows, actualiser les programmes, quitter.
 - **Une seule copie** : un second lancement ouvre le menu de la copie déjà ouverte.
 

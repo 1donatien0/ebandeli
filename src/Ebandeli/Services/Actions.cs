@@ -92,6 +92,15 @@ internal static class Actions
             throw new Win32Exception("La mise en veille a été refusée.");
     }
 
+    // Vrai si le PC prend en charge la veille prolongée et si elle est activée dans Windows.
+    public static bool CanHibernate => Native.IsPwrHibernateAllowed();
+
+    public static void Hibernate()
+    {
+        if (!Native.SetSuspendState(true, false, false))
+            throw new Win32Exception("La mise en veille prolongée a été refusée.");
+    }
+
     public static void Shutdown() => Run(ShutdownInfo);
 
     public static void Restart() => Run(RestartInfo);
