@@ -2,7 +2,7 @@
 
 Les changements importants de chaque version d'Ebandeli sont notés ici, de la plus récente à la plus ancienne. Les numéros suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
-## Non publié
+## 1.1.0 (26 décembre 2026)
 
 ### Ajouté
 
