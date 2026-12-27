@@ -2,7 +2,7 @@
 ; Le programme publié est attendu dans installer\stage ; build.ps1 le prépare puis appelle Inno Setup.
 
 #define MyAppName "Ebandeli"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "Donatien Byakombe"
 #define MyAppURL "https://github.com/1donatien0/ebandeli"
 #define MyAppExeName "ebandeli.exe"

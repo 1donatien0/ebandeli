@@ -15,7 +15,7 @@
     <ApplicationIcon>Assets\ebandeli.ico</ApplicationIcon>
     <AssemblyName>ebandeli</AssemblyName>
     <RootNamespace>Ebandeli</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <!-- Le nom affiché dans les propriétés du fichier et dans le Gestionnaire des tâches. -->
     <AssemblyTitle>Ebandeli</AssemblyTitle>
     <Product>Ebandeli</Product>
