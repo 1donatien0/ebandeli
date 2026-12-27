@@ -33,3 +33,6 @@ jobs:
 
       - name: Lancer les tests
         run: dotnet test Ebandeli.sln --configuration ${{ matrix.configuration }} --no-build
+
+      - name: Compiler la version du Microsoft Store
+        run: dotnet build src/Ebandeli --configuration ${{ matrix.configuration }} -p:StoreBuild=true -warnaserror

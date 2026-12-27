@@ -50,7 +50,7 @@ Le programme n'est pas signé : Windows peut afficher un avertissement SmartScre
 
 ## Données enregistrées
 
-Les réglages (`settings.json`) et le journal (`ebandeli.log`) se trouvent dans `%APPDATA%\ebandeli`. Ils sont conservés à la désinstallation. Ebandeli n'envoie aucune donnée sur Internet.
+Les réglages (`settings.json`) et le journal (`ebandeli.log`) se trouvent dans `%APPDATA%\ebandeli`. Ils sont conservés à la désinstallation. Ebandeli n'envoie aucune donnée sur Internet : voir la [politique de confidentialité](docs/confidentialite.md).
 
 ## Développement
 
@@ -87,7 +87,7 @@ src/Ebandeli/
   Interop/     Appels natifs à Windows
   Helpers/     Journal, texte, écran, placement
 tests/         Tests unitaires (xUnit)
-installer/     Script Inno Setup et script de construction
+installer/     Script Inno Setup, paquet du Microsoft Store et scripts de construction
 docs/          Captures d'écran du README
 ```
 
@@ -98,6 +98,14 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
 Le script publie un seul `ebandeli.exe`, .NET inclus, puis appelle Inno Setup. L'installateur est créé dans `installer/output/`. Le numéro de version se change dans `src/Ebandeli/Ebandeli.csproj` et dans `installer/ebandeli.iss` ; un test vérifie qu'ils restent d'accord.
+
+### Créer le paquet du Microsoft Store
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\store\build.ps1
+```
+
+Le script compile Ebandeli avec `-p:StoreBuild=true`, puis crée `installer/output/ebandeli-store.msix`. Cette version diffère sur deux points : elle demande l'accord de l'utilisateur avant d'intercepter la touche Windows, et elle se lance avec Windows par le mécanisme prévu pour le Store. Le paquet n'est pas signé : Microsoft le signe après l'avoir vérifié.
 
 Les changements de chaque version sont décrits dans le [journal des versions](CHANGELOG.md).
 
