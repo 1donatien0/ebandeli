@@ -97,6 +97,10 @@ public partial class App : Application, ILauncherHost
         Settings.PurgeUnknown(key => key.StartsWith("app:", StringComparison.OrdinalIgnoreCase) || Catalog.Contains(key));
         QueueIcons(Catalog.Root);
         Launcher = new LauncherWindow(this);
+#if STORE
+        if (!Settings.WindowsKeyAsked)
+            Settings.AnswerWindowsKey(AskWindowsKey());
+#endif
         Banda.Clicked += Launcher.Toggle;
         Hotkeys.SetEnabled(Settings.InterceptWindowsKey);
         Tray = new TrayIcon(this, () => Launcher.OpenMenu(), () => Launcher.Toggle());
@@ -117,6 +121,14 @@ public partial class App : Application, ILauncherHost
             }
         }
     }
+
+#if STORE
+    // Le Microsoft Store exige un accord clair avant de changer l'effet d'une touche de Windows : « Non » est proposé d'abord.
+    private static bool AskWindowsKey() => MessageBox.Show(
+        "Veux-tu ouvrir Ebandeli avec la touche Windows, à la place du menu Démarrer ?\n\n"
+        + "Les combinaisons comme Windows + E gardent leur effet. Ce choix se change à tout moment dans les réglages d'Ebandeli.",
+        "Ebandeli", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+#endif
 
     // Les applications du Store arrivent quelques secondes plus tard ; un catalogue remplacé entre-temps est ignoré.
     private void WatchStore(CatalogService catalog)

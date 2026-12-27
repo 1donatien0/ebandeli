@@ -47,6 +47,16 @@ internal sealed class SettingsStore
         }
     }
 
+    // La version du Microsoft Store demande l'accord de l'utilisateur, une seule fois, avant d'intercepter la touche.
+    public bool WindowsKeyAsked => _model.WindowsKeyAsked;
+
+    public void AnswerWindowsKey(bool accepted)
+    {
+        _model.WindowsKeyAsked = true;
+        _model.InterceptWindowsKey = accepted;
+        Save();
+    }
+
     public bool LaunchAtStartup
     {
         get => _model.LaunchAtStartup;

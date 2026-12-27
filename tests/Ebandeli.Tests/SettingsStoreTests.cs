@@ -35,6 +35,22 @@ public class SettingsStoreTests
         Assert.Empty(settings.Recent);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void La_reponse_sur_la_touche_Windows_est_retenue(bool accepted)
+    {
+        using var folder = new TemporaryFolder();
+        var settings = new SettingsStore(folder.FullPath);
+        Assert.False(settings.WindowsKeyAsked);
+
+        settings.AnswerWindowsKey(accepted);
+
+        var reloaded = new SettingsStore(folder.FullPath);
+        Assert.True(reloaded.WindowsKeyAsked);
+        Assert.Equal(accepted, reloaded.InterceptWindowsKey);
+    }
+
     [Fact]
     public void TogglePin_retire_un_programme_deja_epingle()
     {
