@@ -144,6 +144,49 @@ public class LauncherBrowseTests
     });
 }
 
+public class LauncherReportTests
+{
+    // 1223 : l'utilisateur a refusé l'autorisation de Windows.
+    [Fact]
+    public void Un_refus_rouvre_le_menu_avec_un_message() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+
+        launcher.Run(() => throw new System.ComponentModel.Win32Exception(1223), "Échec.");
+
+        Assert.True(launcher.IsVisible);
+        Assert.Equal("Ouverture annulée.", launcher.Ghost.Text);
+        launcher.HideMenu();
+    });
+
+    [Fact]
+    public void Une_erreur_rouvre_le_menu_avec_son_message() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+
+        launcher.Run(() => throw new InvalidOperationException(), "Échec.");
+
+        Assert.True(launcher.IsVisible);
+        Assert.Equal("Échec.", launcher.Ghost.Text);
+        launcher.HideMenu();
+    });
+
+    [Fact]
+    public void Une_action_reussie_laisse_le_menu_ferme() => Sta.Run(() =>
+    {
+        using var host = new TestHost();
+        var launcher = new LauncherWindow(host);
+        var done = false;
+
+        launcher.Run(() => done = true, "Échec.");
+
+        Assert.True(done);
+        Assert.False(launcher.IsVisible);
+    });
+}
+
 public class LauncherFlyoutTests
 {
     [Fact]

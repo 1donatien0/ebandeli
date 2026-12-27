@@ -20,6 +20,9 @@ internal static partial class Native
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
     public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 
@@ -50,6 +53,17 @@ internal static partial class Native
     {
         var current = GetWindowLongPtr(hwnd, GwlExStyle).ToInt64();
         SetWindowLongPtr(hwnd, GwlExStyle, new IntPtr(current | (uint)style));
+    }
+
+    // Windows ne laisse passer au premier plan que le programme qui a reçu la dernière frappe :
+    // une touche neutre, sans effet, lève ce refus.
+    public static void TakeForeground(IntPtr hwnd)
+    {
+        if (GetForegroundWindow() == hwnd)
+            return;
+        keybd_event(VkMenuMask, 0, 0, UIntPtr.Zero);
+        keybd_event(VkMenuMask, 0, KeyeventfKeyup, UIntPtr.Zero);
+        SetForegroundWindow(hwnd);
     }
 
     public static void RaiseTopmost(IntPtr hwnd)

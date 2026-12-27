@@ -284,8 +284,10 @@ public partial class LauncherWindow : Window
     }
 
     // Un programme lancé rejoint les récents.
+    // Le menu reste ouvert tant que Windows demande une autorisation.
     private void Launch(AppEntry entry)
     {
+        _menuGuard++;
         try
         {
             Actions.Launch(entry);
@@ -295,13 +297,28 @@ public partial class LauncherWindow : Window
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            Note("Ouverture annulée.");
+            Report("Ouverture annulée.");
         }
         catch (Exception ex)
         {
             Log.Error(ex);
-            Note("Impossible d'ouvrir cet élément.");
+            Report("Impossible d'ouvrir cet élément.");
         }
+        finally
+        {
+            _menuGuard = Math.Max(0, _menuGuard - 1);
+        }
+    }
+
+    // Un message ne se voit que si le menu est ouvert : il revient s'il s'était fermé.
+    // Après une demande d'autorisation, Windows rend le clavier à une autre fenêtre : le menu le reprend.
+    private void Report(string text)
+    {
+        if (!IsVisible)
+            OpenMenu();
+        Native.TakeForeground(new WindowInteropHelper(this).Handle);
+        SearchBox.Focus();
+        Note(text);
     }
 
     // Un message bref à la place de l'invite de recherche, effacé après quelques secondes.
@@ -433,8 +450,7 @@ public partial class LauncherWindow : Window
         catch (Exception ex)
         {
             Log.Error(ex);
-            OpenMenu();
-            Note("Action impossible.");
+            Report("Action impossible.");
         }
     }
 
@@ -614,8 +630,9 @@ public partial class LauncherWindow : Window
         return item;
     }
 
-    private void Run(Action action, string failure)
+    internal void Run(Action action, string failure)
     {
+        _menuGuard++;
         try
         {
             action();
@@ -623,12 +640,16 @@ public partial class LauncherWindow : Window
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            Note("Ouverture annulée.");
+            Report("Ouverture annulée.");
         }
         catch (Exception ex)
         {
             Log.Error(ex);
-            Note(failure);
+            Report(failure);
+        }
+        finally
+        {
+            _menuGuard = Math.Max(0, _menuGuard - 1);
         }
     }
 

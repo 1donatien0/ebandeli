@@ -8,6 +8,10 @@ Les changements importants de chaque version d'Ebandeli sont notés ici, de la p
 
 - **Veille prolongée** dans le menu d'alimentation, affichée seulement si le PC la prend en charge et si elle est activée dans Windows.
 
+### Corrigé
+
+- Après un refus de l'autorisation d'administrateur, le menu reste ouvert et le message « Ouverture annulée. » se voit.
+
 ## 1.0.0 (24 décembre 2026)
 
 Première version publique d'Ebandeli.
