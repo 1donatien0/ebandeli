@@ -142,7 +142,11 @@ internal static class Actions
     };
 
     public static void SetStartup(bool enabled) =>
+#if STORE
+        StoreStartup.Set(enabled);
+#else
         SetStartup(enabled, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.ProcessPath);
+#endif
 
     // Un raccourci dans le dossier Démarrage de l'utilisateur : aucun droit d'administrateur n'est nécessaire.
     internal static void SetStartup(bool enabled, string startupFolder, string? exe)

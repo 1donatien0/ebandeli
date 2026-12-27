@@ -108,6 +108,17 @@ public partial class App : Application, ILauncherHost
         _instance?.Listen(() => Dispatcher.BeginInvoke(() => Launcher.OpenMenu()));
         WatchStore(Catalog);
 
+#if STORE
+        // Le réglage suit celui de Windows, que l'utilisateur a pu changer sans passer par Ebandeli.
+        try
+        {
+            Settings.LaunchAtStartup = StoreStartup.IsEnabled();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex);
+        }
+#else
         // Le raccourci du dossier Démarrage est recréé s'il a disparu, par exemple après un déplacement d'Ebandeli.
         if (Settings.LaunchAtStartup)
         {
@@ -120,12 +131,13 @@ public partial class App : Application, ILauncherHost
                 Log.Error(ex);
             }
         }
+#endif
     }
 
 #if STORE
     // Le Microsoft Store exige un accord clair avant de changer l'effet d'une touche de Windows : « Non » est proposé d'abord.
     private static bool AskWindowsKey() => MessageBox.Show(
-        "Veux-tu ouvrir Ebandeli avec la touche Windows, à la place du menu Démarrer ?\n\n"
+        "Ouvrir Ebandeli avec la touche Windows, à la place du menu Démarrer ?\n\n"
         + "Les combinaisons comme Windows + E gardent leur effet. Ce choix se change à tout moment dans les réglages d'Ebandeli.",
         "Ebandeli", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 #endif
