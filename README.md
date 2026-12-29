@@ -21,14 +21,20 @@ Les noms viennent du lingala : **Ebandeli** signifie « commencement », et **Ba
 
 ## Installation
 
-Ebandeli demande Windows 10 ou 11, en 64 bits.
+Ebandeli demande Windows 10 ou 11, en 64 bits. Il est gratuit, et .NET est déjà inclus. Choisir une seule des deux façons de l'installer.
+
+### Depuis le Microsoft Store
+
+Ouvrir [Ebandeli dans le Microsoft Store](https://apps.microsoft.com/detail/9NHPDNGLTQN0), puis l'installer. Cette version est signée par Microsoft, et le Store la met à jour. Au premier lancement, elle demande si la touche Windows doit ouvrir Ebandeli.
+
+### Depuis GitHub
 
 1. Télécharger `ebandeli-setup.exe` depuis la [dernière version publiée](../../releases/latest).
-2. Lancer le programme d'installation. Il ne demande pas de droits d'administrateur, et .NET est déjà inclus.
+2. Lancer le programme d'installation. Il ne demande pas de droits d'administrateur.
 
 Ebandeli s'installe dans `%LOCALAPPDATA%\Programs\Ebandeli`. Il se désinstalle depuis « Programmes installés » de Windows ; s'il est ouvert, il est d'abord fermé.
 
-Le programme n'est pas signé : Windows peut afficher un avertissement SmartScreen au premier lancement.
+Ce programme d'installation n'est pas signé : Windows peut afficher un avertissement SmartScreen au premier lancement.
 
 ## Utilisation
 
